@@ -1,0 +1,318 @@
+[
+  {
+    "type": "tab",
+    "id": "a5f0000000000000",
+    "label": "VSF · 의장 설비 테스트",
+    "disabled": false,
+    "info": "VSF_URL 기본값 http://127.0.0.1:3100"
+  },
+  {
+    "id": "a5f0000000000001",
+    "z": "a5f0000000000000",
+    "type": "inject",
+    "name": "결과 조회 · 1초",
+    "x": 150,
+    "y": 160,
+    "wires": [
+      [
+        "a5f0000000000002"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "",
+    "payloadType": "str",
+    "repeat": "1",
+    "once": true,
+    "onceDelay": 0.5,
+    "crontab": ""
+  },
+  {
+    "id": "a5f0000000000002",
+    "z": "a5f0000000000000",
+    "type": "function",
+    "name": "마지막 순번",
+    "x": 350,
+    "y": 160,
+    "wires": [
+      [
+        "a5f0000000000003"
+      ]
+    ],
+    "func": "const base=env.get(\"VSF_URL\") || \"http://127.0.0.1:3100\";\nmsg.requestTimeout=4000;\n\nif(Date.now() < (flow.get(\"until\")||0))return null;\nflow.set(\"until\",Date.now()+5000);\nmsg.url=base+\"/api/feed?cursor=\"+encodeURIComponent(flow.get(\"cursor\")||\"\");\ndelete msg.payload;\nreturn msg;",
+    "outputs": 1,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "a5f0000000000003",
+    "z": "a5f0000000000000",
+    "type": "http request",
+    "name": "VSF 결과",
+    "x": 550,
+    "y": 160,
+    "wires": [
+      [
+        "a5f0000000000004"
+      ]
+    ],
+    "method": "GET",
+    "ret": "obj",
+    "url": "",
+    "headers": [],
+    "senderr": false
+  },
+  {
+    "id": "a5f0000000000004",
+    "z": "a5f0000000000000",
+    "type": "function",
+    "name": "설비별 분기",
+    "x": 730,
+    "y": 160,
+    "wires": [
+      [
+        "a5f0000000000005"
+      ],
+      [
+        "a5f0000000000006"
+      ],
+      [
+        "a5f0000000000007"
+      ],
+      [
+        "a5f0000000000008"
+      ]
+    ],
+    "func": "\nflow.set(\"until\",0);\nconst b=msg.payload;\nif(msg.statusCode!==200 || !Array.isArray(b?.events))return [null,null,null,msg];\nflow.set(\"cursor\",b.cursor);\nconst out=[[],[],[],[]];\nif(b.reset||b.dropped)out[3].push({payload:{reset:b.reset,dropped:b.dropped}});\nfor(const e of b.events){\n  const i=[\"vsf/open-protocol\",\"vsf/barcode\",\"vsf/vision\"].indexOf(e.topic);\n  out[i<0?3:i].push(e);\n}\nreturn out;",
+    "outputs": 4,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "a5f0000000000005",
+    "z": "a5f0000000000000",
+    "type": "debug",
+    "name": "MID 0061 · 체결",
+    "x": 950,
+    "y": 80,
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full"
+  },
+  {
+    "id": "a5f0000000000006",
+    "z": "a5f0000000000000",
+    "type": "debug",
+    "name": "HR · 바코드",
+    "x": 950,
+    "y": 140,
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full"
+  },
+  {
+    "id": "a5f0000000000007",
+    "z": "a5f0000000000000",
+    "type": "debug",
+    "name": "VS · 비전",
+    "x": 950,
+    "y": 200,
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full"
+  },
+  {
+    "id": "a5f0000000000008",
+    "z": "a5f0000000000000",
+    "type": "debug",
+    "name": "연결 오류 / 누락",
+    "x": 950,
+    "y": 260,
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full"
+  },
+  {
+    "id": "a5f0000000000010",
+    "z": "a5f0000000000000",
+    "type": "inject",
+    "name": "TR-01 다음 OK",
+    "x": 150,
+    "y": 340,
+    "wires": [
+      [
+        "a5f0000000000014"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "OK",
+    "payloadType": "str",
+    "repeat": "",
+    "once": false,
+    "onceDelay": 0.5,
+    "crontab": ""
+  },
+  {
+    "id": "a5f0000000000011",
+    "z": "a5f0000000000000",
+    "type": "inject",
+    "name": "TR-01 다음 NOK",
+    "x": 150,
+    "y": 400,
+    "wires": [
+      [
+        "a5f0000000000014"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "NOK",
+    "payloadType": "str",
+    "repeat": "",
+    "once": false,
+    "onceDelay": 0.5,
+    "crontab": ""
+  },
+  {
+    "id": "a5f0000000000012",
+    "z": "a5f0000000000000",
+    "type": "inject",
+    "name": "바코드 스캔",
+    "x": 150,
+    "y": 460,
+    "wires": [
+      [
+        "a5f0000000000014"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "HR",
+    "payloadType": "str",
+    "repeat": "",
+    "once": false,
+    "onceDelay": 0.5,
+    "crontab": ""
+  },
+  {
+    "id": "a5f0000000000013",
+    "z": "a5f0000000000000",
+    "type": "inject",
+    "name": "비전 검사",
+    "x": 150,
+    "y": 520,
+    "wires": [
+      [
+        "a5f0000000000014"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "VS",
+    "payloadType": "str",
+    "repeat": "",
+    "once": false,
+    "onceDelay": 0.5,
+    "crontab": ""
+  },
+  {
+    "id": "a5f0000000000014",
+    "z": "a5f0000000000000",
+    "type": "function",
+    "name": "모의 장비만",
+    "x": 350,
+    "y": 430,
+    "wires": [
+      [
+        "a5f0000000000015"
+      ]
+    ],
+    "func": "const base=env.get(\"VSF_URL\") || \"http://127.0.0.1:3100\";\nmsg.requestTimeout=4000;\n\nif(![\"OK\",\"NOK\",\"HR\",\"VS\"].includes(msg.payload))return null;\nmsg.url=base+\"/mock/\"+msg.payload;\nmsg.headers={\"X-VSF\":\"1\"};\nmsg.payload=\"\";\nreturn msg;",
+    "outputs": 1,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "a5f0000000000015",
+    "z": "a5f0000000000000",
+    "type": "http request",
+    "name": "테스트 요청",
+    "x": 550,
+    "y": 430,
+    "wires": [
+      [
+        "a5f0000000000016"
+      ]
+    ],
+    "method": "POST",
+    "ret": "txt",
+    "url": "",
+    "headers": [],
+    "senderr": false
+  },
+  {
+    "id": "a5f0000000000016",
+    "z": "a5f0000000000000",
+    "type": "debug",
+    "name": "요청 응답",
+    "x": 950,
+    "y": 430,
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full"
+  },
+  {
+    "id": "a5f0000000000017",
+    "z": "a5f0000000000000",
+    "type": "catch",
+    "name": "통신 예외",
+    "x": 550,
+    "y": 260,
+    "wires": [
+      [
+        "a5f0000000000008"
+      ]
+    ],
+    "scope": null,
+    "uncaught": false
+  }
+]

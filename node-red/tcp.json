@@ -1,0 +1,296 @@
+[
+  {
+    "id": "c5f0000000000000",
+    "type": "tab",
+    "label": "VSF · Open Protocol + TCP",
+    "disabled": false,
+    "info": "node-red-contrib-open-protocol 1.0.3 | npm run demo:tcp"
+  },
+  {
+    "id": "c5f0000000000001",
+    "type": "op config",
+    "z": "c5f0000000000000",
+    "name": "VSF TR-01",
+    "controllerIP": "127.0.0.1",
+    "controllerPort": "4545",
+    "keepAlive": 8000,
+    "timeout": 3000,
+    "retries": 2,
+    "rawData": true,
+    "generic": false,
+    "linkLayer": "false",
+    "disablemidparsing": ""
+  },
+  {
+    "id": "c5f0000000000002",
+    "type": "op node",
+    "z": "c5f0000000000000",
+    "config": "c5f0000000000001",
+    "name": "TR-01 · lastTightening",
+    "midGroup": "61",
+    "revision": "1",
+    "autoSubscribe": true,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 2,
+    "x": 230,
+    "y": 120,
+    "wires": [
+      [
+        "c5f0000000000003"
+      ],
+      [
+        "c5f0000000000004"
+      ]
+    ]
+  },
+  {
+    "id": "c5f0000000000003",
+    "type": "debug",
+    "z": "c5f0000000000000",
+    "name": "구독 응답 / 오류",
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "x": 650,
+    "y": 85,
+    "wires": []
+  },
+  {
+    "id": "c5f0000000000004",
+    "type": "debug",
+    "z": "c5f0000000000000",
+    "name": "MID 0061 · 체결 결과",
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "x": 650,
+    "y": 155,
+    "wires": []
+  },
+  {
+    "id": "c5f0000000000010",
+    "z": "c5f0000000000000",
+    "type": "tcp in",
+    "name": "HR TCP 9101",
+    "x": 160,
+    "y": 330,
+    "wires": [
+      [
+        "c5f0000000000013"
+      ]
+    ],
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "9101",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": ""
+  },
+  {
+    "id": "c5f0000000000011",
+    "z": "c5f0000000000000",
+    "type": "status",
+    "name": "HR 연결 상태",
+    "x": 160,
+    "y": 275,
+    "wires": [
+      [
+        "c5f0000000000013"
+      ]
+    ],
+    "scope": [
+      "c5f0000000000010"
+    ]
+  },
+  {
+    "id": "c5f0000000000012",
+    "z": "c5f0000000000000",
+    "type": "inject",
+    "name": "바코드 스캔",
+    "x": 160,
+    "y": 385,
+    "wires": [
+      [
+        "c5f0000000000013"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "",
+    "payloadType": "date",
+    "repeat": "",
+    "once": false,
+    "crontab": ""
+  },
+  {
+    "id": "c5f0000000000013",
+    "z": "c5f0000000000000",
+    "type": "function",
+    "name": "HR · CR 구분",
+    "x": 465,
+    "y": 330,
+    "wires": [
+      [
+        "c5f0000000000014"
+      ],
+      [
+        "c5f0000000000015"
+      ]
+    ],
+    "func": "const kind=\"HR\";\nreturn (function peer(msg,context,node){\n  const session=msg._session || msg.status?._session\n  const op=kind==='TR-01'\n  const send=payload=>({_session:context.get('socket'),payload:Buffer.from(payload,'ascii')})\n  if(msg.status){\n    context.set('partial','')\n    context.set('ready',false)\n    context.set('socket',null)\n    if(msg.status.fill!=='green')return\n    if(!session?.id){node.error('TCP session missing');return}\n    context.set('socket',session)\n    if(op)return [send(frame('0001')),null]\n    return\n  }\n  if(!msg._session){\n    if(!context.get('socket'))return\n    if(op)return context.get('ready')?[send(frame('9999')),null]:null\n    return [send(kind==='HR'?'SCAN\\r':'TRG\\r'),null]\n  }\n  if(!session.id)return\n  context.set('socket',session)\n  let rest=(context.get('partial')||'')+Buffer.from(msg.payload).toString('latin1')\n  const replies=[],results=[]\n  try{\n    while(rest.length){\n      if(!op){\n        const end=rest.indexOf('\\r')\n        if(end<0)break\n        const raw=Buffer.from(rest.slice(0,end),'latin1').toString('utf8')\n        rest=rest.slice(end+1)\n        results.push({topic:kind==='HR'?'vsf/barcode':'vsf/vision',\n          payload:{raw,value:kind==='HR'?raw:raw.split(',')[0]}})\n        continue\n      }\n      if(rest.length<4)break\n      const n=Number(rest.slice(0,4))\n      if(!Number.isInteger(n)||n<20)throw Error('MID length')\n      if(rest.length<=n)break\n      if(rest[n]!=='\\0')throw Error('MID terminator')\n      const raw=rest.slice(0,n)\n      rest=rest.slice(n+1)\n      const mid=raw.slice(4,8)\n      if(mid==='0002')replies.push(send(frame('0060')))\n      else if(mid==='0005'&&raw.slice(20,24)==='0060')context.set('ready',true)\n      else if(mid==='0061'){\n        results.push({topic:'vsf/open-protocol',payload:{...parse(raw,kind),raw}})\n        if(raw[11]!=='1')replies.push(send(frame('0062')))\n      }else if(mid!=='9999')throw Error(raw)\n    }\n    if(rest.length>10000)throw Error('TCP buffer overflow')\n    context.set('partial',rest)\n  }catch(e){context.set('partial','');node.error(e.message)}\n  return [replies,results]\n})(msg,context,node)",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": ""
+  },
+  {
+    "id": "c5f0000000000014",
+    "z": "c5f0000000000000",
+    "type": "tcp out",
+    "name": "HR TCP 응답",
+    "x": 755,
+    "y": 302,
+    "wires": [],
+    "beserver": "reply",
+    "host": "",
+    "port": "",
+    "base64": false,
+    "end": false,
+    "tls": ""
+  },
+  {
+    "id": "c5f0000000000015",
+    "z": "c5f0000000000000",
+    "type": "debug",
+    "name": "바코드",
+    "x": 755,
+    "y": 358,
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "complete": "payload",
+    "targetType": "msg"
+  },
+  {
+    "id": "c5f0000000000020",
+    "z": "c5f0000000000000",
+    "type": "tcp in",
+    "name": "VS TCP 9102",
+    "x": 160,
+    "y": 540,
+    "wires": [
+      [
+        "c5f0000000000023"
+      ]
+    ],
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "9102",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": ""
+  },
+  {
+    "id": "c5f0000000000021",
+    "z": "c5f0000000000000",
+    "type": "status",
+    "name": "VS 연결 상태",
+    "x": 160,
+    "y": 485,
+    "wires": [
+      [
+        "c5f0000000000023"
+      ]
+    ],
+    "scope": [
+      "c5f0000000000020"
+    ]
+  },
+  {
+    "id": "c5f0000000000022",
+    "z": "c5f0000000000000",
+    "type": "inject",
+    "name": "비전 검사",
+    "x": 160,
+    "y": 595,
+    "wires": [
+      [
+        "c5f0000000000023"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "",
+    "payloadType": "date",
+    "repeat": "",
+    "once": false,
+    "crontab": ""
+  },
+  {
+    "id": "c5f0000000000023",
+    "z": "c5f0000000000000",
+    "type": "function",
+    "name": "VS · CR 구분",
+    "x": 465,
+    "y": 540,
+    "wires": [
+      [
+        "c5f0000000000024"
+      ],
+      [
+        "c5f0000000000025"
+      ]
+    ],
+    "func": "const kind=\"VS\";\nreturn (function peer(msg,context,node){\n  const session=msg._session || msg.status?._session\n  const op=kind==='TR-01'\n  const send=payload=>({_session:context.get('socket'),payload:Buffer.from(payload,'ascii')})\n  if(msg.status){\n    context.set('partial','')\n    context.set('ready',false)\n    context.set('socket',null)\n    if(msg.status.fill!=='green')return\n    if(!session?.id){node.error('TCP session missing');return}\n    context.set('socket',session)\n    if(op)return [send(frame('0001')),null]\n    return\n  }\n  if(!msg._session){\n    if(!context.get('socket'))return\n    if(op)return context.get('ready')?[send(frame('9999')),null]:null\n    return [send(kind==='HR'?'SCAN\\r':'TRG\\r'),null]\n  }\n  if(!session.id)return\n  context.set('socket',session)\n  let rest=(context.get('partial')||'')+Buffer.from(msg.payload).toString('latin1')\n  const replies=[],results=[]\n  try{\n    while(rest.length){\n      if(!op){\n        const end=rest.indexOf('\\r')\n        if(end<0)break\n        const raw=Buffer.from(rest.slice(0,end),'latin1').toString('utf8')\n        rest=rest.slice(end+1)\n        results.push({topic:kind==='HR'?'vsf/barcode':'vsf/vision',\n          payload:{raw,value:kind==='HR'?raw:raw.split(',')[0]}})\n        continue\n      }\n      if(rest.length<4)break\n      const n=Number(rest.slice(0,4))\n      if(!Number.isInteger(n)||n<20)throw Error('MID length')\n      if(rest.length<=n)break\n      if(rest[n]!=='\\0')throw Error('MID terminator')\n      const raw=rest.slice(0,n)\n      rest=rest.slice(n+1)\n      const mid=raw.slice(4,8)\n      if(mid==='0002')replies.push(send(frame('0060')))\n      else if(mid==='0005'&&raw.slice(20,24)==='0060')context.set('ready',true)\n      else if(mid==='0061'){\n        results.push({topic:'vsf/open-protocol',payload:{...parse(raw,kind),raw}})\n        if(raw[11]!=='1')replies.push(send(frame('0062')))\n      }else if(mid!=='9999')throw Error(raw)\n    }\n    if(rest.length>10000)throw Error('TCP buffer overflow')\n    context.set('partial',rest)\n  }catch(e){context.set('partial','');node.error(e.message)}\n  return [replies,results]\n})(msg,context,node)",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": ""
+  },
+  {
+    "id": "c5f0000000000024",
+    "z": "c5f0000000000000",
+    "type": "tcp out",
+    "name": "VS TCP 응답",
+    "x": 755,
+    "y": 512,
+    "wires": [],
+    "beserver": "reply",
+    "host": "",
+    "port": "",
+    "base64": false,
+    "end": false,
+    "tls": ""
+  },
+  {
+    "id": "c5f0000000000025",
+    "z": "c5f0000000000000",
+    "type": "debug",
+    "name": "비전 판정",
+    "x": 755,
+    "y": 568,
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "complete": "payload",
+    "targetType": "msg"
+  }
+]

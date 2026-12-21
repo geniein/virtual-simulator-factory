@@ -1,0 +1,77 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {EventEmitter} from 'node:events'
+import {toolPeer,textPeer} from './direct.js'
+import {mockResult} from './protocol.js'
+import {sample} from './devices.js'
+
+const nodes=JSON.parse(readFileSync('node-red/tcp-basic.json'))
+const session={id:'test',type:'tcp'}
+function client(index){
+  const fn=nodes.filter(n=>n.type==='function')[index]
+  const execute=new Function('msg','context','node',fn.func)
+  const context=new Map()
+  const call=msg=>execute(msg,context,{error:assert.fail})
+  const start=call({status:{fill:'green',_session:session}})
+  return {start,inject:()=>call({}),read:data=>call({_session:session,payload:Buffer.from(data)})}
+}
+class Socket extends EventEmitter{
+  writes=[]
+  write(data){this.writes.push(data)}
+  setTimeout(){}
+  destroy(){this.closed=true}
+}
+test('TCP flow has no HTTP nodes and uses reply sockets',()=>{
+  assert.ok(nodes.every(n=>!n.type.startsWith('http')))
+  assert.equal(nodes.filter(n=>n.type==='tcp out'&&n.beserver==='reply').length,3)
+})
+test('exported Open Protocol client negotiates, acknowledges and keeps one session',()=>{
+  const socket=new Socket(),push=toolPeer(socket),c=client(0)
+  function send(msg,mid){
+    assert.deepEqual(msg._session,session)
+    assert.equal(msg.payload.toString().slice(4,8),mid)
+    socket.emit('data',msg.payload)
+  }
+  send(c.start[0],'0001')
+  send(c.read(socket.writes.shift())[0][0],'0060')
+  c.read(socket.writes.shift())
+  send(c.inject()[0],'9999')
+  const raw=mockResult({at:new Date().toISOString(),ok:true,vin:'TEST',torque:25,angle:115},1).slice(0,-1)
+  push(raw)
+  const bytes=socket.writes.splice(0).join('')
+  c.read(bytes.slice(0,3))
+  const [ack,results]=c.read(bytes.slice(3))
+  assert.equal(results[0].payload.torque,25)
+  assert.equal(results[0].payload.raw,raw)
+  send(ack[0],'0062')
+  push(raw)
+  assert.ok(!socket.closed)
+  push(raw)
+  assert.ok(socket.closed)
+})
+test('barcode and camera requests use CR and preserve split or combined responses',()=>{
+  for(const [i,id] of ['HR','VS'].entries()){
+    const socket=new Socket(),c=client(i+1)
+    const push=textPeer(socket,id,kind=>push(sample(kind,4)))
+    socket.emit('data',c.inject()[0].payload)
+    const raw=socket.writes[0]
+    c.read(raw.slice(0,2))
+    const [,results]=c.read(raw.slice(2)+raw)
+    assert.equal(results.length,2)
+    assert.equal(results[0].payload.value,i?'NG':'VSF000004')
+  }
+})
+
+test('package flow uses automatic lastTightening subscription and two TCP devices',()=>{
+  const flow=JSON.parse(readFileSync('node-red/tcp.json'))
+  const op=flow.find(n=>n.type==='op node')
+  const config=flow.find(n=>n.id===op.config)
+  assert.equal(config.type,'op config')
+  assert.equal(config.controllerPort,'4545')
+  assert.equal(op.midGroup,'61')
+  assert.equal(op.autoSubscribe,true)
+  assert.equal(op.revision,'1')
+  assert.deepEqual(flow.filter(n=>n.type==='tcp in').map(n=>n.port),['9101','9102'])
+  for(const n of flow)for(const id of n.wires?.flat()||[])assert.ok(flow.some(item=>item.id===id))
+})

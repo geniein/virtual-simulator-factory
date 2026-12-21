@@ -1,0 +1,24 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "demo": "node server.js --demo",
+    "test": "node --test",
+    "build": "node build.js",
+    "nodered:deploy": "node node-red/deploy.js",
+    "demo:tcp": "node server.js --demo --tcp",
+    "nodered:tcp": "node node-red/deploy.js --tcp",
+    "check:op": "node check-op.js",
+    "nodered:modbus": "node node-red/deploy.js --modbus",
+    "nodered:stations": "node node-red/deploy.js --stations"
+  },
+  "dependencies": {
+    "pg": "8.23.1",
+    "react": "19.2.6",
+    "react-dom": "19.2.6"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
