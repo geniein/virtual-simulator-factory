@@ -1,0 +1,50 @@
+{
+  "nodes": [
+    {
+      "id": "HR01",
+      "name": "HR-X100WB",
+      "x": 100,
+      "y": 120,
+      "group": "트림",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM ExternalInspection\nVAR\n  Present AT %IX0.0 : BOOL;\n  ResultOK AT %IX0.2 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\nEND_VAR\nTransfer := Present AND ResultOK AND Ready AND Enabled;\nEND_PROGRAM"
+      },
+      "devices": [
+        {
+          "kind": "barcode",
+          "port": 12101,
+          "trigger": "remote"
+        }
+      ]
+    },
+    {
+      "id": "VS01",
+      "name": "VS-L32CX",
+      "x": 440,
+      "y": 120,
+      "group": "트림",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM ExternalInspection\nVAR\n  Present AT %IX0.0 : BOOL;\n  ResultOK AT %IX0.4 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\nEND_VAR\nTransfer := Present AND ResultOK AND Ready AND Enabled;\nEND_PROGRAM"
+      },
+      "devices": [
+        {
+          "kind": "vision",
+          "port": 12102,
+          "trigger": "remote"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "HR01",
+      "to": "VS01"
+    }
+  ]
+}

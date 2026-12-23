@@ -1,0 +1,475 @@
+<?xml version='1.0' encoding='utf-8'?>
+<project xmlns="http://www.plcopen.org/xml/tc6_0201">
+  <fileHeader companyName="VSF" productName="VSF" productVersion="1" creationDateTime="2026-12-22T00:00:00" />
+  <contentHeader name="TR01">
+    <coordinateInfo>
+      <fbd>
+        <scaling x="1" y="1" />
+      </fbd>
+      <ld>
+        <scaling x="1" y="1" />
+      </ld>
+      <sfc>
+        <scaling x="1" y="1" />
+      </sfc>
+    </coordinateInfo>
+  </contentHeader>
+  <types>
+    <dataTypes />
+    <pous>
+      <pou name="TR01" pouType="program">
+        <interface>
+          <localVars>
+            <variable name="Present" address="%IX0.0">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="Clamped" address="%IX0.1">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="BarcodeOK" address="%IX0.2">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="ToolOK" address="%IX0.3">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="VisionOK" address="%IX0.4">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="NextReady" address="%IX0.5">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="Enabled" address="%IX0.6">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="Clamp" address="%QX0.0">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="ReadCode" address="%QX0.1">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="Tighten" address="%QX0.2">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="Inspect" address="%QX0.3">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="Transfer" address="%QX0.4">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="Active" address="%MX0.0">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <LD>
+            <leftPowerRail localId="1" width="40" height="40">
+              <position x="15" y="50" />
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+            </leftPowerRail>
+            <contact localId="2" width="40" height="40" negated="false">
+              <position x="150" y="50" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="1" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>Enabled</variable>
+            </contact>
+            <contact localId="3" width="40" height="40" negated="false">
+              <position x="285" y="50" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="2" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>Present</variable>
+            </contact>
+            <coil localId="4" width="40" height="40" negated="false">
+              <position x="420" y="50" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="3" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>Active</variable>
+            </coil>
+            <rightPowerRail localId="5" width="40" height="40">
+              <position x="555" y="50" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="4" />
+              </connectionPointIn>
+            </rightPowerRail>
+            <leftPowerRail localId="6" width="40" height="40">
+              <position x="15" y="135" />
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+            </leftPowerRail>
+            <contact localId="7" width="40" height="40" negated="false">
+              <position x="150" y="135" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="6" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>Active</variable>
+            </contact>
+            <contact localId="8" width="40" height="40" negated="true">
+              <position x="285" y="135" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="7" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>VisionOK</variable>
+            </contact>
+            <coil localId="9" width="40" height="40" negated="false">
+              <position x="420" y="135" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="8" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>Clamp</variable>
+            </coil>
+            <rightPowerRail localId="10" width="40" height="40">
+              <position x="555" y="135" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="9" />
+              </connectionPointIn>
+            </rightPowerRail>
+            <leftPowerRail localId="11" width="40" height="40">
+              <position x="15" y="220" />
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+            </leftPowerRail>
+            <contact localId="12" width="40" height="40" negated="false">
+              <position x="150" y="220" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="11" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>Clamp</variable>
+            </contact>
+            <contact localId="13" width="40" height="40" negated="false">
+              <position x="285" y="220" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="12" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>Clamped</variable>
+            </contact>
+            <contact localId="14" width="40" height="40" negated="true">
+              <position x="420" y="220" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="13" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>BarcodeOK</variable>
+            </contact>
+            <coil localId="15" width="40" height="40" negated="false">
+              <position x="555" y="220" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="14" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>ReadCode</variable>
+            </coil>
+            <rightPowerRail localId="16" width="40" height="40">
+              <position x="690" y="220" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="15" />
+              </connectionPointIn>
+            </rightPowerRail>
+            <leftPowerRail localId="17" width="40" height="40">
+              <position x="15" y="305" />
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+            </leftPowerRail>
+            <contact localId="18" width="40" height="40" negated="false">
+              <position x="150" y="305" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="17" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>Clamp</variable>
+            </contact>
+            <contact localId="19" width="40" height="40" negated="false">
+              <position x="285" y="305" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="18" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>Clamped</variable>
+            </contact>
+            <contact localId="20" width="40" height="40" negated="false">
+              <position x="420" y="305" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="19" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>BarcodeOK</variable>
+            </contact>
+            <contact localId="21" width="40" height="40" negated="true">
+              <position x="555" y="305" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="20" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>ToolOK</variable>
+            </contact>
+            <coil localId="22" width="40" height="40" negated="false">
+              <position x="690" y="305" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="21" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>Tighten</variable>
+            </coil>
+            <rightPowerRail localId="23" width="40" height="40">
+              <position x="825" y="305" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="22" />
+              </connectionPointIn>
+            </rightPowerRail>
+            <leftPowerRail localId="24" width="40" height="40">
+              <position x="15" y="390" />
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+            </leftPowerRail>
+            <contact localId="25" width="40" height="40" negated="false">
+              <position x="150" y="390" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="24" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>Clamp</variable>
+            </contact>
+            <contact localId="26" width="40" height="40" negated="false">
+              <position x="285" y="390" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="25" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>Clamped</variable>
+            </contact>
+            <contact localId="27" width="40" height="40" negated="false">
+              <position x="420" y="390" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="26" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>BarcodeOK</variable>
+            </contact>
+            <contact localId="28" width="40" height="40" negated="false">
+              <position x="555" y="390" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="27" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>ToolOK</variable>
+            </contact>
+            <coil localId="29" width="40" height="40" negated="false">
+              <position x="690" y="390" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="28" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>Inspect</variable>
+            </coil>
+            <rightPowerRail localId="30" width="40" height="40">
+              <position x="825" y="390" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="29" />
+              </connectionPointIn>
+            </rightPowerRail>
+            <leftPowerRail localId="31" width="40" height="40">
+              <position x="15" y="475" />
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+            </leftPowerRail>
+            <contact localId="32" width="40" height="40" negated="false">
+              <position x="150" y="475" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="31" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>Active</variable>
+            </contact>
+            <contact localId="33" width="40" height="40" negated="false">
+              <position x="285" y="475" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="32" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>BarcodeOK</variable>
+            </contact>
+            <contact localId="34" width="40" height="40" negated="false">
+              <position x="420" y="475" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="33" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>ToolOK</variable>
+            </contact>
+            <contact localId="35" width="40" height="40" negated="false">
+              <position x="555" y="475" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="34" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>VisionOK</variable>
+            </contact>
+            <contact localId="36" width="40" height="40" negated="true">
+              <position x="690" y="475" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="35" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>Clamped</variable>
+            </contact>
+            <contact localId="37" width="40" height="40" negated="false">
+              <position x="825" y="475" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="36" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>NextReady</variable>
+            </contact>
+            <coil localId="38" width="40" height="40" negated="false">
+              <position x="960" y="475" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="37" />
+              </connectionPointIn>
+              <connectionPointOut>
+                <relPosition x="40" y="20" />
+              </connectionPointOut>
+              <variable>Transfer</variable>
+            </coil>
+            <rightPowerRail localId="39" width="40" height="40">
+              <position x="1095" y="475" />
+              <connectionPointIn>
+                <relPosition x="0" y="20" />
+                <connection refLocalId="38" />
+              </connectionPointIn>
+            </rightPowerRail>
+          </LD>
+        </body>
+      </pou>
+    </pous>
+  </types>
+  <instances>
+    <configurations />
+  </instances>
+</project>

@@ -29,7 +29,7 @@ export function mockResult(r,id){
 }
 
 export function parse(raw,station){
-  if(raw.slice(4,11)!=='0061001') throw Error('Expected MID 0061 rev 1')
+  if(raw.slice(4,11)!=='0061001'||raw.slice(0,4)!==pad(raw.length,4)) throw Error('Expected MID 0061 rev 1')
   let pos=20
   const f=widths.map((w,i)=>{
     if(raw.slice(pos,pos+2)!==pad(i+1,2)) throw Error('Bad field '+(i+1))
@@ -37,8 +37,9 @@ export function parse(raw,station){
     return raw.slice(pos-w,pos)
   })
   if(pos!==raw.length || !/^[01]$/.test(f[8]) ||
-    ![f[1],f[14],f[18],f[22]].every(x=>/^\d+$/.test(x))) throw Error('Invalid result')
+    ![f[1],f[6],f[7],f[13],f[14],f[18],f[22]].every(x=>/^\d+$/.test(x))) throw Error('Invalid result')
   return {station,channel:f[1],vin:f[3].trim(),id:f[22],ok:f[8]==='1',
+    pset:f[5],count:Number(f[6]),step:Number(f[7]),target:Number(f[13])/100,
     torque:Number(f[14])/100,angle:Number(f[18]),deviceTime:f[19],at:new Date().toISOString()}
 }
 

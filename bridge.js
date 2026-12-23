@@ -19,19 +19,12 @@ export function journal(limit=1000){
   return {publish,read}
 }
 
-export function nextTightening(){
-  let pending=null
-  return {
-    queue(ok){
-      if(pending!==null)return false
-      pending=ok
-      return true
-    },
-    apply(r){
-      if(r.station!=='TR-01'||pending===null)return r
-      const ok=pending
-      pending=null
-      return {...r,ok,torque:ok?25:12}
-    }
-  }
+export function forwardResults(line,feed,transmit){
+  const channels={tightening:['vsf/open-protocol','OP'],barcode:['vsf/barcode','HR'],vision:['vsf/vision','VS']}
+  line.on('result',({station,name,kind,result,raw})=>{
+    const [topic,channel]=channels[kind]
+    const extra=kind==='tightening'?{mid:'0061'}:{value:kind==='barcode'?raw:raw.split(',')[0]}
+    feed.publish(topic,'simulation',{station,name,...result,...extra,raw})
+    transmit(channel,raw)
+  })
 }

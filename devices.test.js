@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {linesFrom,reading,sample} from './devices.js'
+import {linesFrom,reading} from './devices.js'
 import {config} from './tcp.js'
 
 test('UTF-8 split inside a barcode, fragmented CRLF and multiple records',()=>{
@@ -13,12 +13,12 @@ test('UTF-8 split inside a barcode, fragmented CRLF and multiple records',()=>{
 })
 test('scanner preserves leading zeroes, vision distinguishes unknown data',()=>{
   assert.equal(reading('HR','001,ABC').value,'001,ABC')
-  assert.equal(reading('VS',sample('VS',4)).value,'NG')
+  assert.equal(reading('VS','NG,TEST,62.0').value,'NG')
   assert.equal(reading('VS','id,ok',1).value,'OK')
   assert.equal(reading('VS','1,93').value,'판정 미확인')
 })
 test('explicit endpoints and delimiters',()=>{
-  assert.equal(config('HR',{}).role,'mock')
+  assert.equal(config('HR',{}).role,'off')
   assert.throws(()=>config('HR',{HR_ROLE:'server'}))
   assert.throws(()=>config('HR',{HR_HOST:'localhost'}))
   assert.equal(config('VS',{VS_ROLE:'client',VS_HOST:'localhost',VS_PORT:'8500',VS_EOL:'LF'}).ending,'\n')
@@ -29,7 +29,7 @@ import net from 'node:net'
 import {EventEmitter,once} from 'node:events'
 import {PassThrough} from 'node:stream'
 
-test('two server inputs persist before display and cannot be triggered as mocks',async t=>{
+test('two server inputs persist before display and preserve device results',async t=>{
   const handlers=[],saved=[],events=new EventEmitter()
   t.mock.method(net,'createServer',handler=>{
     handlers.push(handler)
@@ -43,7 +43,7 @@ test('two server inputs persist before display and cannot be triggered as mocks'
     return {rows:[]}
   }}
   const state={}
-  const send=await startDevices(state,db,()=>events.emit('change'),{
+  await startDevices(state,db,()=>events.emit('change'),{
     HR_HOST:'127.0.0.1',HR_PORT:8000,HR_ROLE:'server',
     VS_HOST:'127.0.0.1',VS_PORT:8001,VS_ROLE:'server',VS_EOL:'LF'
   })
@@ -52,7 +52,6 @@ test('two server inputs persist before display and cannot be triggered as mocks'
     socket.setKeepAlive=socket.setTimeout=()=>{}
     const done=handle(socket)
     const device=state.devices[i]
-    assert.equal(send(device.id),undefined)
     const updated=once(events,'change')
     socket.write(i?'NG,ABC,60\n':'00123\r')
     await updated

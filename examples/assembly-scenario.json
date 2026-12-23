@@ -1,0 +1,15 @@
+{
+  "name": "의장 20공정 · 07 PLC 일시 정지",
+  "entry": "TR01",
+  "entryName": "01 차체 VIN 인식",
+  "model": "SUV",
+  "target": 5,
+  "interval": 5,
+  "sequence": ["기본형", "고급형", "전기차"],
+  "speed": 5,
+  "rates": {"tightening": 0, "vision": 0},
+  "autoSignOff": true,
+  "events": [
+    {"target": "plc:TR07", "targetName": "07 내장 검사 · PLC", "code": "CPU_STOP", "at": 20, "duration": 15}
+  ]
+}

@@ -1,0 +1,4216 @@
+[
+  {
+    "id": "ac21000000000000",
+    "type": "tab",
+    "label": "VSF · 의장 20공정 통합 제어",
+    "disabled": false,
+    "info": "assembly-20-control 전용. OPC UA 연결 후 시운전 시작. 정지는 두 컨베이어와 자동 트리거에만 적용."
+  },
+  {
+    "id": "ac21000000000001",
+    "type": "modbus-client",
+    "z": "ac21000000000000",
+    "name": "VSF · PLC 1502",
+    "clienttype": "tcp",
+    "tcpHost": "127.0.0.1",
+    "tcpPort": "1502",
+    "tcpType": "DEFAULT",
+    "unit_id": "1",
+    "bufferCommands": true,
+    "commandDelay": "1",
+    "clientTimeout": "1000",
+    "reconnectOnTimeout": true,
+    "reconnectTimeout": "2000",
+    "parallelUnitIdsAllowed": false,
+    "stateLogEnabled": false,
+    "queueLogEnabled": false,
+    "failureLogEnabled": true
+  },
+  {
+    "scope": null,
+    "uncaught": false,
+    "id": "ac21000000000002",
+    "z": "ac21000000000000",
+    "type": "catch",
+    "name": "수집 오류",
+    "x": 180,
+    "y": 710,
+    "wires": [
+      [
+        "ac21000000000003"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ac21000000000003",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "연결 및 파싱 오류",
+    "x": 530,
+    "y": 710,
+    "wires": []
+  },
+  {
+    "mode": "link",
+    "links": [],
+    "id": "ac21000000000004",
+    "z": "ac21000000000000",
+    "type": "link out",
+    "name": "전체 공정 · 실시간 출력",
+    "x": 1440,
+    "y": 730,
+    "wires": []
+  },
+  {
+    "id": "ac21000000001000",
+    "type": "modbus-read",
+    "name": "FC03 · 1000",
+    "z": "ac21000000000000",
+    "x": 150,
+    "y": 810,
+    "wires": [
+      [
+        "ac21000000001001"
+      ],
+      []
+    ],
+    "unitid": "1",
+    "server": "ac21000000000001",
+    "dataType": "HoldingRegister",
+    "showStatusActivities": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": false,
+    "adr": "1000",
+    "quantity": "120",
+    "rate": "1",
+    "rateUnit": "s",
+    "delayOnStart": true,
+    "startDelayTime": "1",
+    "useIOFile": false,
+    "useIOForPayload": false
+  },
+  {
+    "func": "return (function decodePLC(msg,rows){\n  const data=msg.payload\n  if(!Array.isArray(data)||data.length!==rows.length*24)throw Error('FC03 응답 길이 확인')\n  return rows.map((row,i)=>{\n    const w=data.slice(i*24,i*24+24)\n    const flag=b=>!!(w[0]&(1<<b))\n    if(row.ports.some((p,j)=>p!==w[4+j]))throw Error(row.name+' 장비 포트 불일치 · 플로우 재생성 필요')\n    const vin=w.slice(11).map(n=>String.fromCharCode(n>>8,n&255)).join('').replace(/\\0+$/,'')\n    return {kind:'plc',payload:{vin:vin||null,online:flag(0),occupied:flag(1),running:flag(2),\n      enabled:flag(3),fault:flag(4),interlock:flag(5),signOffReady:flag(6),repair:flag(7),\n      checking:flag(8),qualityGate:flag(9),emergency:flag(10),deviceBusy:flag(11),\n      barcodeReady:flag(13),visionReady:flag(14),inputs:w[1],outputs:w[2],transfer:flag(12),transferIndex:w[10],defects:w[3],\n      pid:w[7]*65536+w[8],version:w[9]}}\n  })\n})(msg,[{\"code\":\"TR01\",\"name\":\"01 차체 VIN 인식\",\"group\":\"트림\",\"ports\":[12011,0,0]},{\"code\":\"TR02\",\"name\":\"02 도어 탈거\",\"group\":\"트림\",\"ports\":[12021,0,0]},{\"code\":\"TR03\",\"name\":\"03 메인 하네스\",\"group\":\"트림\",\"ports\":[12031,0,12033]},{\"code\":\"TR04\",\"name\":\"04 헤드라이닝\",\"group\":\"트림\",\"ports\":[0,0,12043]},{\"code\":\"TR05\",\"name\":\"05 칵핏 장착\",\"group\":\"트림\",\"ports\":[12051,12052,0]}])",
+    "outputs": 5,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000001001",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "PLC 1~5",
+    "x": 390,
+    "y": 810,
+    "wires": [
+      [
+        "ac21000000001080"
+      ],
+      [
+        "ac21000000001180"
+      ],
+      [
+        "ac21000000001280"
+      ],
+      [
+        "ac21000000001380"
+      ],
+      [
+        "ac21000000001480"
+      ]
+    ]
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12011",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "ac21000000001011",
+    "z": "ac21000000000000",
+    "type": "tcp in",
+    "name": "TR01 · 12011",
+    "x": 660,
+    "y": 810,
+    "wires": [
+      [
+        "ac21000000001012"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"barcode\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000001012",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "바코드",
+    "x": 900,
+    "y": 810,
+    "wires": [
+      [
+        "ac21000000001080"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"TR01\",\"name\":\"01 차체 VIN 인식\",\"group\":\"트림\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000001080",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "01 차체 VIN 인식",
+    "x": 1160,
+    "y": 810,
+    "wires": [
+      [
+        "ac21000000000004",
+        "ac20000000000000"
+      ],
+      [
+        "ac21000000001081"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ac21000000001081",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "TR01 · 변경 / 검사",
+    "x": 1440,
+    "y": 810,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12021",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "ac21000000001111",
+    "z": "ac21000000000000",
+    "type": "tcp in",
+    "name": "TR02 · 12021",
+    "x": 660,
+    "y": 918,
+    "wires": [
+      [
+        "ac21000000001112"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"barcode\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000001112",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "바코드",
+    "x": 900,
+    "y": 918,
+    "wires": [
+      [
+        "ac21000000001180"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"TR02\",\"name\":\"02 도어 탈거\",\"group\":\"트림\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000001180",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "02 도어 탈거",
+    "x": 1160,
+    "y": 918,
+    "wires": [
+      [
+        "ac21000000000004",
+        "ac20000000000000"
+      ],
+      [
+        "ac21000000001181"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ac21000000001181",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "TR02 · 변경 / 검사",
+    "x": 1440,
+    "y": 918,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12031",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "ac21000000001211",
+    "z": "ac21000000000000",
+    "type": "tcp in",
+    "name": "TR03 · 12031",
+    "x": 660,
+    "y": 1026,
+    "wires": [
+      [
+        "ac21000000001212"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"barcode\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000001212",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "바코드",
+    "x": 900,
+    "y": 1026,
+    "wires": [
+      [
+        "ac21000000001280"
+      ]
+    ]
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12033",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "ac21000000001214",
+    "z": "ac21000000000000",
+    "type": "tcp in",
+    "name": "TR03 · 12033",
+    "x": 660,
+    "y": 1082,
+    "wires": [
+      [
+        "ac21000000001215"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"vision\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000001215",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "비전",
+    "x": 900,
+    "y": 1082,
+    "wires": [
+      [
+        "ac21000000001280"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"TR03\",\"name\":\"03 메인 하네스\",\"group\":\"트림\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000001280",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "03 메인 하네스",
+    "x": 1160,
+    "y": 1054,
+    "wires": [
+      [
+        "ac21000000000004",
+        "ac20000000000000"
+      ],
+      [
+        "ac21000000001281"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ac21000000001281",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "TR03 · 변경 / 검사",
+    "x": 1440,
+    "y": 1054,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12043",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "ac21000000001311",
+    "z": "ac21000000000000",
+    "type": "tcp in",
+    "name": "TR04 · 12043",
+    "x": 660,
+    "y": 1190,
+    "wires": [
+      [
+        "ac21000000001312"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"vision\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000001312",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "비전",
+    "x": 900,
+    "y": 1190,
+    "wires": [
+      [
+        "ac21000000001380"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"TR04\",\"name\":\"04 헤드라이닝\",\"group\":\"트림\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000001380",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "04 헤드라이닝",
+    "x": 1160,
+    "y": 1190,
+    "wires": [
+      [
+        "ac21000000000004",
+        "ac20000000000000"
+      ],
+      [
+        "ac21000000001381"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ac21000000001381",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "TR04 · 변경 / 검사",
+    "x": 1440,
+    "y": 1190,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12051",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "ac21000000001411",
+    "z": "ac21000000000000",
+    "type": "tcp in",
+    "name": "TR05 · 12051",
+    "x": 660,
+    "y": 1298,
+    "wires": [
+      [
+        "ac21000000001412"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"barcode\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000001412",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "바코드",
+    "x": 900,
+    "y": 1298,
+    "wires": [
+      [
+        "ac21000000001480"
+      ]
+    ]
+  },
+  {
+    "id": "ac21000000001413",
+    "type": "op config",
+    "z": "ac21000000000000",
+    "name": "TR05 · 12052",
+    "controllerIP": "127.0.0.1",
+    "controllerPort": "12052",
+    "keepAlive": 8000,
+    "timeout": 3000,
+    "retries": 2,
+    "rawData": true,
+    "generic": false,
+    "linkLayer": "false",
+    "disablemidparsing": ""
+  },
+  {
+    "id": "ac21000000001414",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000001413",
+    "name": "TR05 · 0061",
+    "midGroup": "61",
+    "revision": "1",
+    "autoSubscribe": true,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 2,
+    "x": 660,
+    "y": 1354,
+    "wires": [
+      [],
+      [
+        "ac21000000001415"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeTool(msg){\n  const p=msg.payload\n  if(!p||p.torque==null||p.angle==null)throw Error('MID 0061 토크 또는 각도 누락')\n  return {kind:'tightening',payload:{...p,mid:61,vin:String(p.numberVIN??p.vin??'').trim(),\n    torque:Number(p.torque),angle:Number(p.angle),ok:['1','true','ok'].includes(String(p.tighteningStatus).trim().toLowerCase())}}\n})(msg)",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000001415",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "토크 · 각도",
+    "x": 900,
+    "y": 1354,
+    "wires": [
+      [
+        "ac21000000001480"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"TR05\",\"name\":\"05 칵핏 장착\",\"group\":\"트림\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000001480",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "05 칵핏 장착",
+    "x": 1160,
+    "y": 1326,
+    "wires": [
+      [
+        "ac21000000000004",
+        "ac20000000000000"
+      ],
+      [
+        "ac21000000001481"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ac21000000001481",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "TR05 · 변경 / 검사",
+    "x": 1440,
+    "y": 1326,
+    "wires": []
+  },
+  {
+    "id": "ac21000000001500",
+    "type": "modbus-read",
+    "name": "FC03 · 1120",
+    "z": "ac21000000000000",
+    "x": 150,
+    "y": 1462,
+    "wires": [
+      [
+        "ac21000000001501"
+      ],
+      []
+    ],
+    "unitid": "1",
+    "server": "ac21000000000001",
+    "dataType": "HoldingRegister",
+    "showStatusActivities": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": false,
+    "adr": "1120",
+    "quantity": "120",
+    "rate": "1",
+    "rateUnit": "s",
+    "delayOnStart": true,
+    "startDelayTime": "1",
+    "useIOFile": false,
+    "useIOForPayload": false
+  },
+  {
+    "func": "return (function decodePLC(msg,rows){\n  const data=msg.payload\n  if(!Array.isArray(data)||data.length!==rows.length*24)throw Error('FC03 응답 길이 확인')\n  return rows.map((row,i)=>{\n    const w=data.slice(i*24,i*24+24)\n    const flag=b=>!!(w[0]&(1<<b))\n    if(row.ports.some((p,j)=>p!==w[4+j]))throw Error(row.name+' 장비 포트 불일치 · 플로우 재생성 필요')\n    const vin=w.slice(11).map(n=>String.fromCharCode(n>>8,n&255)).join('').replace(/\\0+$/,'')\n    return {kind:'plc',payload:{vin:vin||null,online:flag(0),occupied:flag(1),running:flag(2),\n      enabled:flag(3),fault:flag(4),interlock:flag(5),signOffReady:flag(6),repair:flag(7),\n      checking:flag(8),qualityGate:flag(9),emergency:flag(10),deviceBusy:flag(11),\n      barcodeReady:flag(13),visionReady:flag(14),inputs:w[1],outputs:w[2],transfer:flag(12),transferIndex:w[10],defects:w[3],\n      pid:w[7]*65536+w[8],version:w[9]}}\n  })\n})(msg,[{\"code\":\"TR06\",\"name\":\"06 유리 접착\",\"group\":\"트림\",\"ports\":[0,0,12063]},{\"code\":\"TR07\",\"name\":\"07 내장 검사\",\"group\":\"트림\",\"ports\":[0,0,12073]},{\"code\":\"CH01\",\"name\":\"08 서브프레임\",\"group\":\"샤시\",\"ports\":[12081,12082,0]},{\"code\":\"CH02\",\"name\":\"09 브레이크 배관\",\"group\":\"샤시\",\"ports\":[0,0,12093]},{\"code\":\"CH03\",\"name\":\"10 구동계 식별\",\"group\":\"샤시\",\"ports\":[12101,0,0]}])",
+    "outputs": 5,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000001501",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "PLC 6~10",
+    "x": 390,
+    "y": 1462,
+    "wires": [
+      [
+        "ac21000000001580"
+      ],
+      [
+        "ac21000000001680"
+      ],
+      [
+        "ac21000000001780"
+      ],
+      [
+        "ac21000000001880"
+      ],
+      [
+        "ac21000000001980"
+      ]
+    ]
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12063",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "ac21000000001511",
+    "z": "ac21000000000000",
+    "type": "tcp in",
+    "name": "TR06 · 12063",
+    "x": 660,
+    "y": 1462,
+    "wires": [
+      [
+        "ac21000000001512"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"vision\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000001512",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "비전",
+    "x": 900,
+    "y": 1462,
+    "wires": [
+      [
+        "ac21000000001580"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"TR06\",\"name\":\"06 유리 접착\",\"group\":\"트림\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000001580",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "06 유리 접착",
+    "x": 1160,
+    "y": 1462,
+    "wires": [
+      [
+        "ac21000000000004",
+        "ac20000000000000"
+      ],
+      [
+        "ac21000000001581"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ac21000000001581",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "TR06 · 변경 / 검사",
+    "x": 1440,
+    "y": 1462,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12073",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "ac21000000001611",
+    "z": "ac21000000000000",
+    "type": "tcp in",
+    "name": "TR07 · 12073",
+    "x": 660,
+    "y": 1570,
+    "wires": [
+      [
+        "ac21000000001612"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"vision\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000001612",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "비전",
+    "x": 900,
+    "y": 1570,
+    "wires": [
+      [
+        "ac21000000001680"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"TR07\",\"name\":\"07 내장 검사\",\"group\":\"트림\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000001680",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "07 내장 검사",
+    "x": 1160,
+    "y": 1570,
+    "wires": [
+      [
+        "ac21000000000004",
+        "ac20000000000000"
+      ],
+      [
+        "ac21000000001681"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ac21000000001681",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "TR07 · 변경 / 검사",
+    "x": 1440,
+    "y": 1570,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12081",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "ac21000000001711",
+    "z": "ac21000000000000",
+    "type": "tcp in",
+    "name": "CH01 · 12081",
+    "x": 660,
+    "y": 1678,
+    "wires": [
+      [
+        "ac21000000001712"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"barcode\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000001712",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "바코드",
+    "x": 900,
+    "y": 1678,
+    "wires": [
+      [
+        "ac21000000001780"
+      ]
+    ]
+  },
+  {
+    "id": "ac21000000001713",
+    "type": "op config",
+    "z": "ac21000000000000",
+    "name": "CH01 · 12082",
+    "controllerIP": "127.0.0.1",
+    "controllerPort": "12082",
+    "keepAlive": 8000,
+    "timeout": 3000,
+    "retries": 2,
+    "rawData": true,
+    "generic": false,
+    "linkLayer": "false",
+    "disablemidparsing": ""
+  },
+  {
+    "id": "ac21000000001714",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000001713",
+    "name": "CH01 · 0061",
+    "midGroup": "61",
+    "revision": "1",
+    "autoSubscribe": true,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 2,
+    "x": 660,
+    "y": 1734,
+    "wires": [
+      [],
+      [
+        "ac21000000001715"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeTool(msg){\n  const p=msg.payload\n  if(!p||p.torque==null||p.angle==null)throw Error('MID 0061 토크 또는 각도 누락')\n  return {kind:'tightening',payload:{...p,mid:61,vin:String(p.numberVIN??p.vin??'').trim(),\n    torque:Number(p.torque),angle:Number(p.angle),ok:['1','true','ok'].includes(String(p.tighteningStatus).trim().toLowerCase())}}\n})(msg)",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000001715",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "토크 · 각도",
+    "x": 900,
+    "y": 1734,
+    "wires": [
+      [
+        "ac21000000001780"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"CH01\",\"name\":\"08 서브프레임\",\"group\":\"샤시\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000001780",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "08 서브프레임",
+    "x": 1160,
+    "y": 1706,
+    "wires": [
+      [
+        "ac21000000000004",
+        "ac20000000000000"
+      ],
+      [
+        "ac21000000001781"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ac21000000001781",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "CH01 · 변경 / 검사",
+    "x": 1440,
+    "y": 1706,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12093",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "ac21000000001811",
+    "z": "ac21000000000000",
+    "type": "tcp in",
+    "name": "CH02 · 12093",
+    "x": 660,
+    "y": 1842,
+    "wires": [
+      [
+        "ac21000000001812"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"vision\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000001812",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "비전",
+    "x": 900,
+    "y": 1842,
+    "wires": [
+      [
+        "ac21000000001880"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"CH02\",\"name\":\"09 브레이크 배관\",\"group\":\"샤시\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000001880",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "09 브레이크 배관",
+    "x": 1160,
+    "y": 1842,
+    "wires": [
+      [
+        "ac21000000000004",
+        "ac20000000000000"
+      ],
+      [
+        "ac21000000001881"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ac21000000001881",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "CH02 · 변경 / 검사",
+    "x": 1440,
+    "y": 1842,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12101",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "ac21000000001911",
+    "z": "ac21000000000000",
+    "type": "tcp in",
+    "name": "CH03 · 12101",
+    "x": 660,
+    "y": 1950,
+    "wires": [
+      [
+        "ac21000000001912"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"barcode\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000001912",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "바코드",
+    "x": 900,
+    "y": 1950,
+    "wires": [
+      [
+        "ac21000000001980"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"CH03\",\"name\":\"10 구동계 식별\",\"group\":\"샤시\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000001980",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "10 구동계 식별",
+    "x": 1160,
+    "y": 1950,
+    "wires": [
+      [
+        "ac21000000000004",
+        "ac20000000000000"
+      ],
+      [
+        "ac21000000001981"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ac21000000001981",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "CH03 · 변경 / 검사",
+    "x": 1440,
+    "y": 1950,
+    "wires": []
+  },
+  {
+    "id": "ac21000000002000",
+    "type": "modbus-read",
+    "name": "FC03 · 1240",
+    "z": "ac21000000000000",
+    "x": 150,
+    "y": 2058,
+    "wires": [
+      [
+        "ac21000000002001"
+      ],
+      []
+    ],
+    "unitid": "1",
+    "server": "ac21000000000001",
+    "dataType": "HoldingRegister",
+    "showStatusActivities": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": false,
+    "adr": "1240",
+    "quantity": "120",
+    "rate": "1",
+    "rateUnit": "s",
+    "delayOnStart": true,
+    "startDelayTime": "1",
+    "useIOFile": false,
+    "useIOForPayload": false
+  },
+  {
+    "func": "return (function decodePLC(msg,rows){\n  const data=msg.payload\n  if(!Array.isArray(data)||data.length!==rows.length*24)throw Error('FC03 응답 길이 확인')\n  return rows.map((row,i)=>{\n    const w=data.slice(i*24,i*24+24)\n    const flag=b=>!!(w[0]&(1<<b))\n    if(row.ports.some((p,j)=>p!==w[4+j]))throw Error(row.name+' 장비 포트 불일치 · 플로우 재생성 필요')\n    const vin=w.slice(11).map(n=>String.fromCharCode(n>>8,n&255)).join('').replace(/\\0+$/,'')\n    return {kind:'plc',payload:{vin:vin||null,online:flag(0),occupied:flag(1),running:flag(2),\n      enabled:flag(3),fault:flag(4),interlock:flag(5),signOffReady:flag(6),repair:flag(7),\n      checking:flag(8),qualityGate:flag(9),emergency:flag(10),deviceBusy:flag(11),\n      barcodeReady:flag(13),visionReady:flag(14),inputs:w[1],outputs:w[2],transfer:flag(12),transferIndex:w[10],defects:w[3],\n      pid:w[7]*65536+w[8],version:w[9]}}\n  })\n})(msg,[{\"code\":\"CH04\",\"name\":\"11 차체 결합\",\"group\":\"샤시\",\"ports\":[12111,12112,12113]},{\"code\":\"CH05\",\"name\":\"12 하체 체결\",\"group\":\"샤시\",\"ports\":[0,12122,0]},{\"code\":\"CH06\",\"name\":\"13 휠 장착\",\"group\":\"샤시\",\"ports\":[12131,12132,0]},{\"code\":\"FN01\",\"name\":\"14 시트 장착\",\"group\":\"파이널\",\"ports\":[12141,12142,0]},{\"code\":\"FN02\",\"name\":\"15 도어 재장착\",\"group\":\"파이널\",\"ports\":[12151,12152,0]}])",
+    "outputs": 5,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002001",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "PLC 11~15",
+    "x": 390,
+    "y": 2058,
+    "wires": [
+      [
+        "ac21000000002080"
+      ],
+      [
+        "ac21000000002180"
+      ],
+      [
+        "ac21000000002280"
+      ],
+      [
+        "ac21000000002380"
+      ],
+      [
+        "ac21000000002480"
+      ]
+    ]
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12111",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "ac21000000002011",
+    "z": "ac21000000000000",
+    "type": "tcp in",
+    "name": "CH04 · 12111",
+    "x": 660,
+    "y": 2058,
+    "wires": [
+      [
+        "ac21000000002012"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"barcode\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002012",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "바코드",
+    "x": 900,
+    "y": 2058,
+    "wires": [
+      [
+        "ac21000000002080"
+      ]
+    ]
+  },
+  {
+    "id": "ac21000000002013",
+    "type": "op config",
+    "z": "ac21000000000000",
+    "name": "CH04 · 12112",
+    "controllerIP": "127.0.0.1",
+    "controllerPort": "12112",
+    "keepAlive": 8000,
+    "timeout": 3000,
+    "retries": 2,
+    "rawData": true,
+    "generic": false,
+    "linkLayer": "false",
+    "disablemidparsing": ""
+  },
+  {
+    "id": "ac21000000002014",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000002013",
+    "name": "CH04 · 0061",
+    "midGroup": "61",
+    "revision": "1",
+    "autoSubscribe": true,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 2,
+    "x": 660,
+    "y": 2114,
+    "wires": [
+      [],
+      [
+        "ac21000000002015"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeTool(msg){\n  const p=msg.payload\n  if(!p||p.torque==null||p.angle==null)throw Error('MID 0061 토크 또는 각도 누락')\n  return {kind:'tightening',payload:{...p,mid:61,vin:String(p.numberVIN??p.vin??'').trim(),\n    torque:Number(p.torque),angle:Number(p.angle),ok:['1','true','ok'].includes(String(p.tighteningStatus).trim().toLowerCase())}}\n})(msg)",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002015",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "토크 · 각도",
+    "x": 900,
+    "y": 2114,
+    "wires": [
+      [
+        "ac21000000002080"
+      ]
+    ]
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12113",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "ac21000000002017",
+    "z": "ac21000000000000",
+    "type": "tcp in",
+    "name": "CH04 · 12113",
+    "x": 660,
+    "y": 2170,
+    "wires": [
+      [
+        "ac21000000002018"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"vision\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002018",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "비전",
+    "x": 900,
+    "y": 2170,
+    "wires": [
+      [
+        "ac21000000002080"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"CH04\",\"name\":\"11 차체 결합\",\"group\":\"샤시\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002080",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "11 차체 결합",
+    "x": 1160,
+    "y": 2114,
+    "wires": [
+      [
+        "ac21000000000004",
+        "ac20000000000000"
+      ],
+      [
+        "ac21000000002081"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ac21000000002081",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "CH04 · 변경 / 검사",
+    "x": 1440,
+    "y": 2114,
+    "wires": []
+  },
+  {
+    "id": "ac21000000002110",
+    "type": "op config",
+    "z": "ac21000000000000",
+    "name": "CH05 · 12122",
+    "controllerIP": "127.0.0.1",
+    "controllerPort": "12122",
+    "keepAlive": 8000,
+    "timeout": 3000,
+    "retries": 2,
+    "rawData": true,
+    "generic": false,
+    "linkLayer": "false",
+    "disablemidparsing": ""
+  },
+  {
+    "id": "ac21000000002111",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000002110",
+    "name": "CH05 · 0061",
+    "midGroup": "61",
+    "revision": "1",
+    "autoSubscribe": true,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 2,
+    "x": 660,
+    "y": 2278,
+    "wires": [
+      [],
+      [
+        "ac21000000002112"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeTool(msg){\n  const p=msg.payload\n  if(!p||p.torque==null||p.angle==null)throw Error('MID 0061 토크 또는 각도 누락')\n  return {kind:'tightening',payload:{...p,mid:61,vin:String(p.numberVIN??p.vin??'').trim(),\n    torque:Number(p.torque),angle:Number(p.angle),ok:['1','true','ok'].includes(String(p.tighteningStatus).trim().toLowerCase())}}\n})(msg)",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002112",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "토크 · 각도",
+    "x": 900,
+    "y": 2278,
+    "wires": [
+      [
+        "ac21000000002180"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"CH05\",\"name\":\"12 하체 체결\",\"group\":\"샤시\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002180",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "12 하체 체결",
+    "x": 1160,
+    "y": 2278,
+    "wires": [
+      [
+        "ac21000000000004",
+        "ac20000000000000"
+      ],
+      [
+        "ac21000000002181"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ac21000000002181",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "CH05 · 변경 / 검사",
+    "x": 1440,
+    "y": 2278,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12131",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "ac21000000002211",
+    "z": "ac21000000000000",
+    "type": "tcp in",
+    "name": "CH06 · 12131",
+    "x": 660,
+    "y": 2386,
+    "wires": [
+      [
+        "ac21000000002212"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"barcode\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002212",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "바코드",
+    "x": 900,
+    "y": 2386,
+    "wires": [
+      [
+        "ac21000000002280"
+      ]
+    ]
+  },
+  {
+    "id": "ac21000000002213",
+    "type": "op config",
+    "z": "ac21000000000000",
+    "name": "CH06 · 12132",
+    "controllerIP": "127.0.0.1",
+    "controllerPort": "12132",
+    "keepAlive": 8000,
+    "timeout": 3000,
+    "retries": 2,
+    "rawData": true,
+    "generic": false,
+    "linkLayer": "false",
+    "disablemidparsing": ""
+  },
+  {
+    "id": "ac21000000002214",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000002213",
+    "name": "CH06 · 0061",
+    "midGroup": "61",
+    "revision": "1",
+    "autoSubscribe": true,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 2,
+    "x": 660,
+    "y": 2442,
+    "wires": [
+      [],
+      [
+        "ac21000000002215"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeTool(msg){\n  const p=msg.payload\n  if(!p||p.torque==null||p.angle==null)throw Error('MID 0061 토크 또는 각도 누락')\n  return {kind:'tightening',payload:{...p,mid:61,vin:String(p.numberVIN??p.vin??'').trim(),\n    torque:Number(p.torque),angle:Number(p.angle),ok:['1','true','ok'].includes(String(p.tighteningStatus).trim().toLowerCase())}}\n})(msg)",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002215",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "토크 · 각도",
+    "x": 900,
+    "y": 2442,
+    "wires": [
+      [
+        "ac21000000002280"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"CH06\",\"name\":\"13 휠 장착\",\"group\":\"샤시\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002280",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "13 휠 장착",
+    "x": 1160,
+    "y": 2414,
+    "wires": [
+      [
+        "ac21000000000004",
+        "ac20000000000000"
+      ],
+      [
+        "ac21000000002281"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ac21000000002281",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "CH06 · 변경 / 검사",
+    "x": 1440,
+    "y": 2414,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12141",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "ac21000000002311",
+    "z": "ac21000000000000",
+    "type": "tcp in",
+    "name": "FN01 · 12141",
+    "x": 660,
+    "y": 2550,
+    "wires": [
+      [
+        "ac21000000002312"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"barcode\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002312",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "바코드",
+    "x": 900,
+    "y": 2550,
+    "wires": [
+      [
+        "ac21000000002380"
+      ]
+    ]
+  },
+  {
+    "id": "ac21000000002313",
+    "type": "op config",
+    "z": "ac21000000000000",
+    "name": "FN01 · 12142",
+    "controllerIP": "127.0.0.1",
+    "controllerPort": "12142",
+    "keepAlive": 8000,
+    "timeout": 3000,
+    "retries": 2,
+    "rawData": true,
+    "generic": false,
+    "linkLayer": "false",
+    "disablemidparsing": ""
+  },
+  {
+    "id": "ac21000000002314",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000002313",
+    "name": "FN01 · 0061",
+    "midGroup": "61",
+    "revision": "1",
+    "autoSubscribe": true,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 2,
+    "x": 660,
+    "y": 2606,
+    "wires": [
+      [],
+      [
+        "ac21000000002315"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeTool(msg){\n  const p=msg.payload\n  if(!p||p.torque==null||p.angle==null)throw Error('MID 0061 토크 또는 각도 누락')\n  return {kind:'tightening',payload:{...p,mid:61,vin:String(p.numberVIN??p.vin??'').trim(),\n    torque:Number(p.torque),angle:Number(p.angle),ok:['1','true','ok'].includes(String(p.tighteningStatus).trim().toLowerCase())}}\n})(msg)",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002315",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "토크 · 각도",
+    "x": 900,
+    "y": 2606,
+    "wires": [
+      [
+        "ac21000000002380"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"FN01\",\"name\":\"14 시트 장착\",\"group\":\"파이널\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002380",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "14 시트 장착",
+    "x": 1160,
+    "y": 2578,
+    "wires": [
+      [
+        "ac21000000000004",
+        "ac20000000000000"
+      ],
+      [
+        "ac21000000002381"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ac21000000002381",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "FN01 · 변경 / 검사",
+    "x": 1440,
+    "y": 2578,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12151",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "ac21000000002411",
+    "z": "ac21000000000000",
+    "type": "tcp in",
+    "name": "FN02 · 12151",
+    "x": 660,
+    "y": 2714,
+    "wires": [
+      [
+        "ac21000000002412"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"barcode\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002412",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "바코드",
+    "x": 900,
+    "y": 2714,
+    "wires": [
+      [
+        "ac21000000002480"
+      ]
+    ]
+  },
+  {
+    "id": "ac21000000002413",
+    "type": "op config",
+    "z": "ac21000000000000",
+    "name": "FN02 · 12152",
+    "controllerIP": "127.0.0.1",
+    "controllerPort": "12152",
+    "keepAlive": 8000,
+    "timeout": 3000,
+    "retries": 2,
+    "rawData": true,
+    "generic": false,
+    "linkLayer": "false",
+    "disablemidparsing": ""
+  },
+  {
+    "id": "ac21000000002414",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000002413",
+    "name": "FN02 · 0061",
+    "midGroup": "61",
+    "revision": "1",
+    "autoSubscribe": true,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 2,
+    "x": 660,
+    "y": 2770,
+    "wires": [
+      [],
+      [
+        "ac21000000002415"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeTool(msg){\n  const p=msg.payload\n  if(!p||p.torque==null||p.angle==null)throw Error('MID 0061 토크 또는 각도 누락')\n  return {kind:'tightening',payload:{...p,mid:61,vin:String(p.numberVIN??p.vin??'').trim(),\n    torque:Number(p.torque),angle:Number(p.angle),ok:['1','true','ok'].includes(String(p.tighteningStatus).trim().toLowerCase())}}\n})(msg)",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002415",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "토크 · 각도",
+    "x": 900,
+    "y": 2770,
+    "wires": [
+      [
+        "ac21000000002480"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"FN02\",\"name\":\"15 도어 재장착\",\"group\":\"파이널\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002480",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "15 도어 재장착",
+    "x": 1160,
+    "y": 2742,
+    "wires": [
+      [
+        "ac21000000000004",
+        "ac20000000000000"
+      ],
+      [
+        "ac21000000002481"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ac21000000002481",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "FN02 · 변경 / 검사",
+    "x": 1440,
+    "y": 2742,
+    "wires": []
+  },
+  {
+    "id": "ac21000000002500",
+    "type": "modbus-read",
+    "name": "FC03 · 1360",
+    "z": "ac21000000000000",
+    "x": 150,
+    "y": 2878,
+    "wires": [
+      [
+        "ac21000000002501"
+      ],
+      []
+    ],
+    "unitid": "1",
+    "server": "ac21000000000001",
+    "dataType": "HoldingRegister",
+    "showStatusActivities": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": false,
+    "adr": "1360",
+    "quantity": "120",
+    "rate": "1",
+    "rateUnit": "s",
+    "delayOnStart": true,
+    "startDelayTime": "1",
+    "useIOFile": false,
+    "useIOForPayload": false
+  },
+  {
+    "func": "return (function decodePLC(msg,rows){\n  const data=msg.payload\n  if(!Array.isArray(data)||data.length!==rows.length*24)throw Error('FC03 응답 길이 확인')\n  return rows.map((row,i)=>{\n    const w=data.slice(i*24,i*24+24)\n    const flag=b=>!!(w[0]&(1<<b))\n    if(row.ports.some((p,j)=>p!==w[4+j]))throw Error(row.name+' 장비 포트 불일치 · 플로우 재생성 필요')\n    const vin=w.slice(11).map(n=>String.fromCharCode(n>>8,n&255)).join('').replace(/\\0+$/,'')\n    return {kind:'plc',payload:{vin:vin||null,online:flag(0),occupied:flag(1),running:flag(2),\n      enabled:flag(3),fault:flag(4),interlock:flag(5),signOffReady:flag(6),repair:flag(7),\n      checking:flag(8),qualityGate:flag(9),emergency:flag(10),deviceBusy:flag(11),\n      barcodeReady:flag(13),visionReady:flag(14),inputs:w[1],outputs:w[2],transfer:flag(12),transferIndex:w[10],defects:w[3],\n      pid:w[7]*65536+w[8],version:w[9]}}\n  })\n})(msg,[{\"code\":\"FN03\",\"name\":\"16 유체 주입\",\"group\":\"파이널\",\"ports\":[12161,0,0]},{\"code\":\"FN04\",\"name\":\"17 전장 확인\",\"group\":\"파이널\",\"ports\":[0,0,12173]},{\"code\":\"FN05\",\"name\":\"18 외관 검사\",\"group\":\"파이널\",\"ports\":[0,0,12183]},{\"code\":\"FN06\",\"name\":\"19 종합품질검사\",\"group\":\"파이널\",\"ports\":[12191,0,12193]},{\"code\":\"FN07\",\"name\":\"20 SIGN OFF\",\"group\":\"파이널\",\"ports\":[0,0,0]}])",
+    "outputs": 5,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002501",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "PLC 16~20",
+    "x": 390,
+    "y": 2878,
+    "wires": [
+      [
+        "ac21000000002580"
+      ],
+      [
+        "ac21000000002680"
+      ],
+      [
+        "ac21000000002780"
+      ],
+      [
+        "ac21000000002880"
+      ],
+      [
+        "ac21000000002980"
+      ]
+    ]
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12161",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "ac21000000002511",
+    "z": "ac21000000000000",
+    "type": "tcp in",
+    "name": "FN03 · 12161",
+    "x": 660,
+    "y": 2878,
+    "wires": [
+      [
+        "ac21000000002512"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"barcode\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002512",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "바코드",
+    "x": 900,
+    "y": 2878,
+    "wires": [
+      [
+        "ac21000000002580"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"FN03\",\"name\":\"16 유체 주입\",\"group\":\"파이널\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002580",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "16 유체 주입",
+    "x": 1160,
+    "y": 2878,
+    "wires": [
+      [
+        "ac21000000000004",
+        "ac20000000000000"
+      ],
+      [
+        "ac21000000002581"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ac21000000002581",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "FN03 · 변경 / 검사",
+    "x": 1440,
+    "y": 2878,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12173",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "ac21000000002611",
+    "z": "ac21000000000000",
+    "type": "tcp in",
+    "name": "FN04 · 12173",
+    "x": 660,
+    "y": 2986,
+    "wires": [
+      [
+        "ac21000000002612"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"vision\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002612",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "비전",
+    "x": 900,
+    "y": 2986,
+    "wires": [
+      [
+        "ac21000000002680"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"FN04\",\"name\":\"17 전장 확인\",\"group\":\"파이널\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002680",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "17 전장 확인",
+    "x": 1160,
+    "y": 2986,
+    "wires": [
+      [
+        "ac21000000000004",
+        "ac20000000000000"
+      ],
+      [
+        "ac21000000002681"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ac21000000002681",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "FN04 · 변경 / 검사",
+    "x": 1440,
+    "y": 2986,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12183",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "ac21000000002711",
+    "z": "ac21000000000000",
+    "type": "tcp in",
+    "name": "FN05 · 12183",
+    "x": 660,
+    "y": 3094,
+    "wires": [
+      [
+        "ac21000000002712"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"vision\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002712",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "비전",
+    "x": 900,
+    "y": 3094,
+    "wires": [
+      [
+        "ac21000000002780"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"FN05\",\"name\":\"18 외관 검사\",\"group\":\"파이널\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002780",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "18 외관 검사",
+    "x": 1160,
+    "y": 3094,
+    "wires": [
+      [
+        "ac21000000000004",
+        "ac20000000000000"
+      ],
+      [
+        "ac21000000002781"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ac21000000002781",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "FN05 · 변경 / 검사",
+    "x": 1440,
+    "y": 3094,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12191",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "ac21000000002811",
+    "z": "ac21000000000000",
+    "type": "tcp in",
+    "name": "FN06 · 12191",
+    "x": 660,
+    "y": 3202,
+    "wires": [
+      [
+        "ac21000000002812"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"barcode\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002812",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "바코드",
+    "x": 900,
+    "y": 3202,
+    "wires": [
+      [
+        "ac21000000002880"
+      ]
+    ]
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12193",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "ac21000000002814",
+    "z": "ac21000000000000",
+    "type": "tcp in",
+    "name": "FN06 · 12193",
+    "x": 660,
+    "y": 3258,
+    "wires": [
+      [
+        "ac21000000002815"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"vision\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002815",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "비전",
+    "x": 900,
+    "y": 3258,
+    "wires": [
+      [
+        "ac21000000002880"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"FN06\",\"name\":\"19 종합품질검사\",\"group\":\"파이널\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002880",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "19 종합품질검사",
+    "x": 1160,
+    "y": 3230,
+    "wires": [
+      [
+        "ac21000000000004",
+        "ac20000000000000"
+      ],
+      [
+        "ac21000000002881"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ac21000000002881",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "FN06 · 변경 / 검사",
+    "x": 1440,
+    "y": 3230,
+    "wires": []
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"FN07\",\"name\":\"20 SIGN OFF\",\"group\":\"파이널\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000002980",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "20 SIGN OFF",
+    "x": 1160,
+    "y": 3366,
+    "wires": [
+      [
+        "ac21000000000004",
+        "ac20000000000000"
+      ],
+      [
+        "ac21000000002981"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ac21000000002981",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "FN07 · 변경 / 검사",
+    "x": 1440,
+    "y": 3366,
+    "wires": []
+  },
+  {
+    "id": "ac21000000003000",
+    "type": "modbus-read",
+    "name": "FC03 · 1480",
+    "z": "ac21000000000000",
+    "x": 150,
+    "y": 3474,
+    "wires": [
+      [
+        "ac21000000003001"
+      ],
+      []
+    ],
+    "unitid": "1",
+    "server": "ac21000000000001",
+    "dataType": "HoldingRegister",
+    "showStatusActivities": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": false,
+    "adr": "1480",
+    "quantity": "24",
+    "rate": "1",
+    "rateUnit": "s",
+    "delayOnStart": true,
+    "startDelayTime": "1",
+    "useIOFile": false,
+    "useIOForPayload": false
+  },
+  {
+    "func": "return (function decodePLC(msg,rows){\n  const data=msg.payload\n  if(!Array.isArray(data)||data.length!==rows.length*24)throw Error('FC03 응답 길이 확인')\n  return rows.map((row,i)=>{\n    const w=data.slice(i*24,i*24+24)\n    const flag=b=>!!(w[0]&(1<<b))\n    if(row.ports.some((p,j)=>p!==w[4+j]))throw Error(row.name+' 장비 포트 불일치 · 플로우 재생성 필요')\n    const vin=w.slice(11).map(n=>String.fromCharCode(n>>8,n&255)).join('').replace(/\\0+$/,'')\n    return {kind:'plc',payload:{vin:vin||null,online:flag(0),occupied:flag(1),running:flag(2),\n      enabled:flag(3),fault:flag(4),interlock:flag(5),signOffReady:flag(6),repair:flag(7),\n      checking:flag(8),qualityGate:flag(9),emergency:flag(10),deviceBusy:flag(11),\n      barcodeReady:flag(13),visionReady:flag(14),inputs:w[1],outputs:w[2],transfer:flag(12),transferIndex:w[10],defects:w[3],\n      pid:w[7]*65536+w[8],version:w[9]}}\n  })\n})(msg,[{\"code\":\"Repair\",\"name\":\"REPAIR 수리\",\"group\":\"파이널\",\"ports\":[0,0,0]}])",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000003001",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "PLC 21~21",
+    "x": 390,
+    "y": 3474,
+    "wires": [
+      [
+        "ac21000000003080"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"Repair\",\"name\":\"REPAIR 수리\",\"group\":\"파이널\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ac21000000003080",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "REPAIR 수리",
+    "x": 1160,
+    "y": 3474,
+    "wires": [
+      [
+        "ac21000000000004",
+        "ac20000000000000"
+      ],
+      [
+        "ac21000000003081"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ac21000000003081",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "Repair · 변경 / 검사",
+    "x": 1440,
+    "y": 3474,
+    "wires": []
+  },
+  {
+    "id": "ac22000000000001",
+    "type": "OpcUa-Endpoint",
+    "z": "ac21000000000000",
+    "name": "VSF 4840",
+    "endpoint": "opc.tcp://127.0.0.1:4840/vsf",
+    "secpol": "None",
+    "secmode": "None",
+    "none": true,
+    "login": false,
+    "usercert": false,
+    "usercertificate": "",
+    "userprivatekey": ""
+  },
+  {
+    "id": "ac22000000000002",
+    "z": "ac21000000000000",
+    "type": "inject",
+    "name": "1초 자동 조회",
+    "x": 130,
+    "y": 100,
+    "wires": [
+      [
+        "ac22000000000003"
+      ]
+    ],
+    "props": [
+      {
+        "p": "topic",
+        "vt": "str"
+      },
+      {
+        "p": "payload"
+      }
+    ],
+    "topic": "ns=0;i=2255",
+    "payload": "",
+    "payloadType": "date",
+    "repeat": "1",
+    "once": true,
+    "onceDelay": 2,
+    "crontab": ""
+  },
+  {
+    "id": "ac22000000000003",
+    "z": "ac21000000000000",
+    "type": "OpcUa-Client",
+    "name": "NamespaceArray",
+    "x": 350,
+    "y": 100,
+    "wires": [
+      [
+        "ac22000000000004"
+      ],
+      [],
+      []
+    ],
+    "endpoint": "ac22000000000001",
+    "action": "read",
+    "time": 1,
+    "timeUnit": "s",
+    "certificate": "n",
+    "localfile": "",
+    "localkeyfile": "",
+    "securitymode": "None",
+    "securitypolicy": "None",
+    "useTransport": false,
+    "keepsessionalive": true,
+    "setstatusandtime": true,
+    "deadbandtype": "a",
+    "deadbandvalue": 1,
+    "outputs": 3
+  },
+  {
+    "id": "ac22000000000004",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "VSF 주소 찾기",
+    "x": 590,
+    "y": 100,
+    "wires": [
+      [
+        "ac22000000000005"
+      ]
+    ],
+    "func": "return (function discover(msg){\n  const ns=Array.isArray(msg.payload)?msg.payload.indexOf('urn:vsf:assembly'):-1\n  if(ns<1)throw Error('VSF 네임스페이스를 찾을 수 없습니다.')\n  return {topic:'ns='+ns+';s=VSF.StationIds',ns}\n})(msg,flow,node)",
+    "outputs": 1,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "ac22000000000005",
+    "z": "ac21000000000000",
+    "type": "OpcUa-Client",
+    "name": "배포 공정 목록",
+    "x": 810,
+    "y": 100,
+    "wires": [
+      [
+        "ac22000000000006"
+      ],
+      [],
+      []
+    ],
+    "endpoint": "ac22000000000001",
+    "action": "read",
+    "time": 1,
+    "timeUnit": "s",
+    "certificate": "n",
+    "localfile": "",
+    "localkeyfile": "",
+    "securitymode": "None",
+    "securitypolicy": "None",
+    "useTransport": false,
+    "keepsessionalive": true,
+    "setstatusandtime": true,
+    "deadbandtype": "a",
+    "deadbandvalue": 1,
+    "outputs": 3
+  },
+  {
+    "id": "ac22000000000006",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "태그 목록 생성",
+    "x": 1030,
+    "y": 100,
+    "wires": [
+      [
+        "ac22000000000007"
+      ]
+    ],
+    "func": "flow.set('vsfUaNs',msg.ns)\nreturn (function request(msg){\n  const ids=JSON.parse(msg.payload)\n  if(!Array.isArray(ids)||ids.some(id=>typeof id!=='string'))throw Error('공정 목록 확인')\n  const fields=['Name','Online','VIN','Enabled','Interlock','Fault','SignOffReady','Transfer','I','Q']\n  const root='ns='+msg.ns+';s=VSF.'\n  const keys=['Running','Emergency','StationIds',...ids.flatMap(id=>\n    fields.map(k=>'PLC.'+encodeURIComponent(id)+'.'+k))]\n  const payload=keys.map(k=>root+k)\n  return {topic:'readmultiple',payload,ids,fields,expected:payload.slice()}\n})(msg,flow,node)",
+    "outputs": 1,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "ac22000000000007",
+    "z": "ac21000000000000",
+    "type": "OpcUa-Client",
+    "name": "PLC 일괄 읽기",
+    "x": 350,
+    "y": 260,
+    "wires": [
+      [],
+      [
+        "ac22000000000012"
+      ],
+      [
+        "ac22000000000008"
+      ]
+    ],
+    "endpoint": "ac22000000000001",
+    "action": "readmultiple",
+    "time": 1,
+    "timeUnit": "s",
+    "certificate": "n",
+    "localfile": "",
+    "localkeyfile": "",
+    "securitymode": "None",
+    "securitypolicy": "None",
+    "useTransport": false,
+    "keepsessionalive": true,
+    "setstatusandtime": true,
+    "deadbandtype": "a",
+    "deadbandvalue": 1,
+    "outputs": 3
+  },
+  {
+    "id": "ac22000000000008",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "공정별 상태 정리",
+    "x": 600,
+    "y": 280,
+    "wires": [
+      [
+        "ac22000000000009"
+      ],
+      [
+        "ac22000000000010"
+      ]
+    ],
+    "func": "return (function collect(msg,flow,node){\n  const {ids,fields,expected,topic,payload}=msg\n  if(!Array.isArray(payload)||payload.length!==expected.length||topic.length!==expected.length)\n    throw Error('OPC UA 일괄 응답 길이 확인')\n  const values=expected.map((key,i)=>{\n    const v=payload[i]\n    if(String(topic[i].nodeId)!==key||v?.value?.value==null||\n      ((v.statusCode?.value??v.statusCode?._value??v.statusCode)>>>30)!==0)\n      throw Error('OPC UA 태그 확인 · '+key)\n    return v.value.value\n  })\n  if(values[2]!==JSON.stringify(ids))throw Error('공정 배포 변경 중 · 다음 조회에서 갱신')\n  const previous=flow.get('vsfOpcua')\n  const at=new Date().toISOString()\n  const line={Running:values[0],Emergency:values[1],ids}\n  const stations=ids.map((id,i)=>({id,...Object.fromEntries(fields.map((field,j)=>\n    [field,values[3+i*fields.length+j]]))}))\n  const snapshot={at,line,stations}\n  flow.set('vsfOpcua',snapshot)\n  node.status({fill:line.Emergency?'red':line.Running?'green':'grey',shape:'dot',\n    text:stations.length+'개 공정 · '+(line.Emergency?'비상 정지':line.Running?'RUN':'STOP')})\n  const changes=[]\n  function compare(key,value,old){\n    if(JSON.stringify(value)!==JSON.stringify(old))\n      changes.push({topic:'vsf/opcua/'+key,payload:value,receivedAt:at})\n  }\n  compare('line',line,previous?.line)\n  stations.forEach((s,i)=>compare('plc/'+encodeURIComponent(s.id),s,previous?.stations?.[i]))\n  return [{topic:'vsf/opcua/snapshot',payload:snapshot},changes]\n})(msg,flow,node)",
+    "outputs": 2,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "ac22000000000009",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "전체 상태 · 필요 시 활성화",
+    "x": 910,
+    "y": 240,
+    "wires": [],
+    "active": false,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full"
+  },
+  {
+    "id": "ac22000000000010",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "라인 및 공정 변경",
+    "x": 890,
+    "y": 320,
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full"
+  },
+  {
+    "id": "ac22000000000012",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "클라이언트 상태",
+    "x": 600,
+    "y": 190,
+    "wires": [],
+    "active": false,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full"
+  },
+  {
+    "id": "ac22000000000013",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "오류 상세",
+    "x": 600,
+    "y": 420,
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full"
+  },
+  {
+    "method": "get",
+    "url": "/vsf/received",
+    "upload": false,
+    "swaggerDoc": "",
+    "id": "ac20000000000005",
+    "z": "ac21000000000000",
+    "type": "http in",
+    "name": "수신 검증",
+    "x": 150,
+    "y": 520,
+    "wires": [
+      [
+        "ac20000000000006"
+      ]
+    ]
+  },
+  {
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "func": "const ua=flow.get('vsfOpcua')\nmsg.headers={'Cache-Control':'no-store'}\nmsg.payload={at:Date.now(),ua:Date.parse(ua?.at),online:ua?.stations.filter(s=>s.Online).length,\n  received:flow.get('vsfReceived')||{}}\nreturn msg",
+    "id": "ac20000000000006",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "통신별 수신 횟수",
+    "x": 420,
+    "y": 520,
+    "wires": [
+      [
+        "ac20000000000007"
+      ]
+    ]
+  },
+  {
+    "statusCode": "",
+    "headers": {},
+    "id": "ac20000000000007",
+    "z": "ac21000000000000",
+    "type": "http response",
+    "name": "검증 응답",
+    "x": 680,
+    "y": 520,
+    "wires": []
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ac20000000000001",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "VIN 이력",
+    "x": 2180,
+    "y": 80,
+    "wires": []
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ac20000000000002",
+    "z": "ac21000000000000",
+    "type": "debug",
+    "name": "장비 응답",
+    "x": 2800,
+    "y": 440,
+    "wires": []
+  },
+  {
+    "server": "ac21000000000001",
+    "showErrors": true,
+    "showWarnings": true,
+    "keepMsgProperties": true,
+    "id": "ac20000000000003",
+    "z": "ac21000000000000",
+    "type": "modbus-flex-write",
+    "name": "컨베이어 FC06",
+    "x": 2180,
+    "y": 150,
+    "wires": [
+      [
+        "ac20000000000002"
+      ],
+      []
+    ]
+  },
+  {
+    "id": "ac20000000000004",
+    "z": "ac21000000000000",
+    "type": "OpcUa-Client",
+    "name": "공정 보류 I32",
+    "x": 2180,
+    "y": 230,
+    "wires": [
+      [
+        "ac20000000000002"
+      ],
+      [],
+      []
+    ],
+    "endpoint": "ac22000000000001",
+    "action": "write",
+    "time": 1,
+    "timeUnit": "s",
+    "certificate": "n",
+    "localfile": "",
+    "localkeyfile": "",
+    "securitymode": "None",
+    "securitypolicy": "None",
+    "useTransport": false,
+    "keepsessionalive": true,
+    "setstatusandtime": true,
+    "deadbandtype": "a",
+    "deadbandvalue": 1,
+    "outputs": 3
+  },
+  {
+    "server": "127.0.0.1",
+    "port": "12011",
+    "out": "char",
+    "ret": "buffer",
+    "splitc": "0x0D",
+    "newline": "",
+    "trim": false,
+    "tls": "",
+    "id": "ac20000000000103",
+    "z": "ac21000000000000",
+    "type": "tcp request",
+    "name": "TR01 · barcode",
+    "x": 2360,
+    "y": 360,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "server": "127.0.0.1",
+    "port": "12021",
+    "out": "char",
+    "ret": "buffer",
+    "splitc": "0x0D",
+    "newline": "",
+    "trim": false,
+    "tls": "",
+    "id": "ac20000000000104",
+    "z": "ac21000000000000",
+    "type": "tcp request",
+    "name": "TR02 · barcode",
+    "x": 2360,
+    "y": 420,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "server": "127.0.0.1",
+    "port": "12031",
+    "out": "char",
+    "ret": "buffer",
+    "splitc": "0x0D",
+    "newline": "",
+    "trim": false,
+    "tls": "",
+    "id": "ac20000000000105",
+    "z": "ac21000000000000",
+    "type": "tcp request",
+    "name": "TR03 · barcode",
+    "x": 2360,
+    "y": 480,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "server": "127.0.0.1",
+    "port": "12033",
+    "out": "char",
+    "ret": "buffer",
+    "splitc": "0x0D",
+    "newline": "",
+    "trim": false,
+    "tls": "",
+    "id": "ac20000000000106",
+    "z": "ac21000000000000",
+    "type": "tcp request",
+    "name": "TR03 · vision",
+    "x": 2360,
+    "y": 540,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "server": "127.0.0.1",
+    "port": "12043",
+    "out": "char",
+    "ret": "buffer",
+    "splitc": "0x0D",
+    "newline": "",
+    "trim": false,
+    "tls": "",
+    "id": "ac20000000000107",
+    "z": "ac21000000000000",
+    "type": "tcp request",
+    "name": "TR04 · vision",
+    "x": 2360,
+    "y": 600,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "server": "127.0.0.1",
+    "port": "12051",
+    "out": "char",
+    "ret": "buffer",
+    "splitc": "0x0D",
+    "newline": "",
+    "trim": false,
+    "tls": "",
+    "id": "ac20000000000108",
+    "z": "ac21000000000000",
+    "type": "tcp request",
+    "name": "TR05 · barcode",
+    "x": 2360,
+    "y": 660,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "id": "ac20000000000109",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000001413",
+    "name": "TR05 · MID 42",
+    "midGroup": "42",
+    "revision": "1",
+    "autoSubscribe": false,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 1,
+    "x": 2360,
+    "y": 720,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "id": "ac20000000000110",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000001413",
+    "name": "TR05 · MID 43",
+    "midGroup": "43",
+    "revision": "1",
+    "autoSubscribe": false,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 1,
+    "x": 2360,
+    "y": 780,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "id": "ac20000000000111",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000001413",
+    "name": "TR05 · MID 18",
+    "midGroup": "18",
+    "revision": "1",
+    "autoSubscribe": false,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 1,
+    "x": 2360,
+    "y": 840,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "server": "127.0.0.1",
+    "port": "12063",
+    "out": "char",
+    "ret": "buffer",
+    "splitc": "0x0D",
+    "newline": "",
+    "trim": false,
+    "tls": "",
+    "id": "ac20000000000112",
+    "z": "ac21000000000000",
+    "type": "tcp request",
+    "name": "TR06 · vision",
+    "x": 2360,
+    "y": 900,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "server": "127.0.0.1",
+    "port": "12073",
+    "out": "char",
+    "ret": "buffer",
+    "splitc": "0x0D",
+    "newline": "",
+    "trim": false,
+    "tls": "",
+    "id": "ac20000000000113",
+    "z": "ac21000000000000",
+    "type": "tcp request",
+    "name": "TR07 · vision",
+    "x": 2360,
+    "y": 960,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "server": "127.0.0.1",
+    "port": "12081",
+    "out": "char",
+    "ret": "buffer",
+    "splitc": "0x0D",
+    "newline": "",
+    "trim": false,
+    "tls": "",
+    "id": "ac20000000000114",
+    "z": "ac21000000000000",
+    "type": "tcp request",
+    "name": "CH01 · barcode",
+    "x": 2360,
+    "y": 1020,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "id": "ac20000000000115",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000001713",
+    "name": "CH01 · MID 42",
+    "midGroup": "42",
+    "revision": "1",
+    "autoSubscribe": false,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 1,
+    "x": 2360,
+    "y": 1080,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "id": "ac20000000000116",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000001713",
+    "name": "CH01 · MID 43",
+    "midGroup": "43",
+    "revision": "1",
+    "autoSubscribe": false,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 1,
+    "x": 2360,
+    "y": 1140,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "id": "ac20000000000117",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000001713",
+    "name": "CH01 · MID 18",
+    "midGroup": "18",
+    "revision": "1",
+    "autoSubscribe": false,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 1,
+    "x": 2360,
+    "y": 1200,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "server": "127.0.0.1",
+    "port": "12093",
+    "out": "char",
+    "ret": "buffer",
+    "splitc": "0x0D",
+    "newline": "",
+    "trim": false,
+    "tls": "",
+    "id": "ac20000000000118",
+    "z": "ac21000000000000",
+    "type": "tcp request",
+    "name": "CH02 · vision",
+    "x": 2360,
+    "y": 1260,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "server": "127.0.0.1",
+    "port": "12101",
+    "out": "char",
+    "ret": "buffer",
+    "splitc": "0x0D",
+    "newline": "",
+    "trim": false,
+    "tls": "",
+    "id": "ac20000000000119",
+    "z": "ac21000000000000",
+    "type": "tcp request",
+    "name": "CH03 · barcode",
+    "x": 2360,
+    "y": 1320,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "server": "127.0.0.1",
+    "port": "12111",
+    "out": "char",
+    "ret": "buffer",
+    "splitc": "0x0D",
+    "newline": "",
+    "trim": false,
+    "tls": "",
+    "id": "ac20000000000120",
+    "z": "ac21000000000000",
+    "type": "tcp request",
+    "name": "CH04 · barcode",
+    "x": 2360,
+    "y": 1380,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "id": "ac20000000000121",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000002013",
+    "name": "CH04 · MID 42",
+    "midGroup": "42",
+    "revision": "1",
+    "autoSubscribe": false,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 1,
+    "x": 2360,
+    "y": 1440,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "id": "ac20000000000122",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000002013",
+    "name": "CH04 · MID 43",
+    "midGroup": "43",
+    "revision": "1",
+    "autoSubscribe": false,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 1,
+    "x": 2360,
+    "y": 1500,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "id": "ac20000000000123",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000002013",
+    "name": "CH04 · MID 18",
+    "midGroup": "18",
+    "revision": "1",
+    "autoSubscribe": false,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 1,
+    "x": 2360,
+    "y": 1560,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "server": "127.0.0.1",
+    "port": "12113",
+    "out": "char",
+    "ret": "buffer",
+    "splitc": "0x0D",
+    "newline": "",
+    "trim": false,
+    "tls": "",
+    "id": "ac20000000000124",
+    "z": "ac21000000000000",
+    "type": "tcp request",
+    "name": "CH04 · vision",
+    "x": 2360,
+    "y": 1620,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "id": "ac20000000000125",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000002110",
+    "name": "CH05 · MID 42",
+    "midGroup": "42",
+    "revision": "1",
+    "autoSubscribe": false,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 1,
+    "x": 2360,
+    "y": 1680,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "id": "ac20000000000126",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000002110",
+    "name": "CH05 · MID 43",
+    "midGroup": "43",
+    "revision": "1",
+    "autoSubscribe": false,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 1,
+    "x": 2360,
+    "y": 1740,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "id": "ac20000000000127",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000002110",
+    "name": "CH05 · MID 18",
+    "midGroup": "18",
+    "revision": "1",
+    "autoSubscribe": false,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 1,
+    "x": 2360,
+    "y": 1800,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "server": "127.0.0.1",
+    "port": "12131",
+    "out": "char",
+    "ret": "buffer",
+    "splitc": "0x0D",
+    "newline": "",
+    "trim": false,
+    "tls": "",
+    "id": "ac20000000000128",
+    "z": "ac21000000000000",
+    "type": "tcp request",
+    "name": "CH06 · barcode",
+    "x": 2360,
+    "y": 1860,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "id": "ac20000000000129",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000002213",
+    "name": "CH06 · MID 42",
+    "midGroup": "42",
+    "revision": "1",
+    "autoSubscribe": false,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 1,
+    "x": 2360,
+    "y": 1920,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "id": "ac20000000000130",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000002213",
+    "name": "CH06 · MID 43",
+    "midGroup": "43",
+    "revision": "1",
+    "autoSubscribe": false,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 1,
+    "x": 2360,
+    "y": 1980,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "id": "ac20000000000131",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000002213",
+    "name": "CH06 · MID 18",
+    "midGroup": "18",
+    "revision": "1",
+    "autoSubscribe": false,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 1,
+    "x": 2360,
+    "y": 2040,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "server": "127.0.0.1",
+    "port": "12141",
+    "out": "char",
+    "ret": "buffer",
+    "splitc": "0x0D",
+    "newline": "",
+    "trim": false,
+    "tls": "",
+    "id": "ac20000000000132",
+    "z": "ac21000000000000",
+    "type": "tcp request",
+    "name": "FN01 · barcode",
+    "x": 2360,
+    "y": 2100,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "id": "ac20000000000133",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000002313",
+    "name": "FN01 · MID 42",
+    "midGroup": "42",
+    "revision": "1",
+    "autoSubscribe": false,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 1,
+    "x": 2360,
+    "y": 2160,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "id": "ac20000000000134",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000002313",
+    "name": "FN01 · MID 43",
+    "midGroup": "43",
+    "revision": "1",
+    "autoSubscribe": false,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 1,
+    "x": 2360,
+    "y": 2220,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "id": "ac20000000000135",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000002313",
+    "name": "FN01 · MID 18",
+    "midGroup": "18",
+    "revision": "1",
+    "autoSubscribe": false,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 1,
+    "x": 2360,
+    "y": 2280,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "server": "127.0.0.1",
+    "port": "12151",
+    "out": "char",
+    "ret": "buffer",
+    "splitc": "0x0D",
+    "newline": "",
+    "trim": false,
+    "tls": "",
+    "id": "ac20000000000136",
+    "z": "ac21000000000000",
+    "type": "tcp request",
+    "name": "FN02 · barcode",
+    "x": 2360,
+    "y": 2340,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "id": "ac20000000000137",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000002413",
+    "name": "FN02 · MID 42",
+    "midGroup": "42",
+    "revision": "1",
+    "autoSubscribe": false,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 1,
+    "x": 2360,
+    "y": 2400,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "id": "ac20000000000138",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000002413",
+    "name": "FN02 · MID 43",
+    "midGroup": "43",
+    "revision": "1",
+    "autoSubscribe": false,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 1,
+    "x": 2360,
+    "y": 2460,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "id": "ac20000000000139",
+    "type": "op node",
+    "z": "ac21000000000000",
+    "config": "ac21000000002413",
+    "name": "FN02 · MID 18",
+    "midGroup": "18",
+    "revision": "1",
+    "autoSubscribe": false,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 1,
+    "x": 2360,
+    "y": 2520,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "server": "127.0.0.1",
+    "port": "12161",
+    "out": "char",
+    "ret": "buffer",
+    "splitc": "0x0D",
+    "newline": "",
+    "trim": false,
+    "tls": "",
+    "id": "ac20000000000140",
+    "z": "ac21000000000000",
+    "type": "tcp request",
+    "name": "FN03 · barcode",
+    "x": 2360,
+    "y": 2580,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "server": "127.0.0.1",
+    "port": "12173",
+    "out": "char",
+    "ret": "buffer",
+    "splitc": "0x0D",
+    "newline": "",
+    "trim": false,
+    "tls": "",
+    "id": "ac20000000000141",
+    "z": "ac21000000000000",
+    "type": "tcp request",
+    "name": "FN04 · vision",
+    "x": 2360,
+    "y": 2640,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "server": "127.0.0.1",
+    "port": "12183",
+    "out": "char",
+    "ret": "buffer",
+    "splitc": "0x0D",
+    "newline": "",
+    "trim": false,
+    "tls": "",
+    "id": "ac20000000000142",
+    "z": "ac21000000000000",
+    "type": "tcp request",
+    "name": "FN05 · vision",
+    "x": 2360,
+    "y": 2700,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "server": "127.0.0.1",
+    "port": "12191",
+    "out": "char",
+    "ret": "buffer",
+    "splitc": "0x0D",
+    "newline": "",
+    "trim": false,
+    "tls": "",
+    "id": "ac20000000000143",
+    "z": "ac21000000000000",
+    "type": "tcp request",
+    "name": "FN06 · barcode",
+    "x": 2360,
+    "y": 2760,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "server": "127.0.0.1",
+    "port": "12193",
+    "out": "char",
+    "ret": "buffer",
+    "splitc": "0x0D",
+    "newline": "",
+    "trim": false,
+    "tls": "",
+    "id": "ac20000000000144",
+    "z": "ac21000000000000",
+    "type": "tcp request",
+    "name": "FN06 · vision",
+    "x": 2360,
+    "y": 2820,
+    "wires": [
+      [
+        "ac20000000000002"
+      ]
+    ]
+  },
+  {
+    "outputs": 45,
+    "libs": [],
+    "initialize": "flow.set('automatic',false)",
+    "finalize": "",
+    "func": "return (function control(msg,flow,node,rows){\n  const p=msg.payload\n  const r=rows.find(s=>s.code===p.code)\n  const out=[]\n  const send=(i,m)=>{(out[i]??=[]).push(m)}\n  const history=flow.get('vins')||[]\n  if(p.action==='history')return [{payload:p.vin?history.find(h=>h.vin===p.vin)||null:history}]\n  if(p.kind){\n    const counts=flow.get('vsfReceived')||{}\n    const key=p.code+'_'+p.kind\n    const valid=p.kind==='plc'?p.online&&p.version!=null:p.kind==='tightening'?\n      Number.isFinite(p.torque)&&Number.isFinite(p.angle):!!p.raw\n    if(valid){\n      counts[key]={at:Date.now(),n:(counts[key]?.n||0)+1}\n      flow.set('vsfReceived',counts)\n    }\n    const vin=p.vin||(p.kind==='barcode'&&flow.get('assembly_'+p.code)?.plc?.data.vin)\n    if(vin){\n      let h=history.find(v=>v.vin===vin)\n      if(!h){h={vin,events:[]};history.unshift(h);history.length=Math.min(history.length,100)}\n      if(p.kind!=='plc'||h.station!==p.code){\n        if(p.kind==='plc')h.station=p.code\n        h.events.push(p)\n        if(h.events.length>500)h.events.shift()\n        flow.set('vins',history)\n      }\n    }\n    if(p.kind!=='plc'||!flow.get('automatic')||!vin||!p.online||!p.running||!p.enabled||\n      p.emergency||p.interlock||p.fault||p.deviceBusy)return\n    for(const k of ['barcode','vision'])if(p[k+'Ready']&&r[k]){\n      const key=p.code+'_'+k,last=flow.get(key)\n      if(last?.vin===vin&&Date.now()-last.time<2000)continue\n      flow.set(key,{vin,time:Date.now()})\n      send(r[k],{payload:Buffer.from(k==='barcode'?'LON\\r':'TRG\\r')})\n    }\n    return out\n  }\n  const ua=flow.get('vsfOpcua')\n  if(p.action==='stop')flow.set('automatic',false)\n  if(!ua||!(Date.now()-Date.parse(ua.at)<5000)||ua.stations.length!==rows.length||\n    rows.some((s,i)=>s.name!==ua.stations[i].Name))throw Error('통합 예제 배포 및 OPC UA 수신 확인')\n  function speed(s,value){\n    if(!s.drive||![0,1,3,5].includes(value))throw Error('컨베이어 구동값 확인')\n    send(1,{payload:{fc:6,unitid:1,address:10000+s.i*64,quantity:1,value}})\n  }\n  if(['start','stop'].includes(p.action)){\n    for(const s of rows)if(s.drive)speed(s,p.action==='start'?1:0)\n    flow.set('automatic',p.action==='start')\n    node.status({fill:p.action==='start'?'green':'grey',shape:'dot',text:'자동 트리거 '+p.action})\n  }else if(!r)throw Error('공정 코드 확인')\n  else if(p.action==='speed')speed(r,p.value)\n  else if(p.action==='hold'&&typeof p.value==='boolean'){\n    send(2,{topic:'ns='+flow.get('vsfUaNs')+';s=VSF.PLC.'+encodeURIComponent(ua.stations[r.i].id)+'.Input32',\n      datatype:'Boolean',payload:p.value})\n  }else if(['barcode','vision'].includes(p.action)&&r[p.action]&&\n    (p.action==='barcode'?/^(LON|LOFF|RESET)$/:/^(TRG|PR|PW,00[0-3]|RESET)$/).test(p.value)){\n    send(r[p.action],{payload:Buffer.from(p.value+'\\r')})\n  }else if(p.action==='tool'&&r.tool&&[18,42,43].includes(p.mid)){\n    if(p.mid===18&&![0,1,2,3].includes(p.value))throw Error('Pset 확인')\n    send(r.tool[p.mid],{payload:p.mid===18?{parameterSetID:p.value}:{}})\n  }else throw Error('지원하지 않는 명령')\n  return out\n})(msg,flow,node,[{\"code\":\"TR01\",\"name\":\"01 차체 VIN 인식\",\"i\":0,\"drive\":false,\"barcode\":3},{\"code\":\"TR02\",\"name\":\"02 도어 탈거\",\"i\":1,\"drive\":false,\"barcode\":4},{\"code\":\"TR03\",\"name\":\"03 메인 하네스\",\"i\":2,\"drive\":false,\"barcode\":5,\"vision\":6},{\"code\":\"TR04\",\"name\":\"04 헤드라이닝\",\"i\":3,\"drive\":false,\"vision\":7},{\"code\":\"TR05\",\"name\":\"05 칵핏 장착\",\"i\":4,\"drive\":false,\"barcode\":8,\"tool\":{\"18\":11,\"42\":9,\"43\":10}},{\"code\":\"TR06\",\"name\":\"06 유리 접착\",\"i\":5,\"drive\":false,\"vision\":12},{\"code\":\"TR07\",\"name\":\"07 내장 검사\",\"i\":6,\"drive\":true,\"vision\":13},{\"code\":\"CH01\",\"name\":\"08 서브프레임\",\"i\":7,\"drive\":false,\"barcode\":14,\"tool\":{\"18\":17,\"42\":15,\"43\":16}},{\"code\":\"CH02\",\"name\":\"09 브레이크 배관\",\"i\":8,\"drive\":false,\"vision\":18},{\"code\":\"CH03\",\"name\":\"10 구동계 식별\",\"i\":9,\"drive\":false,\"barcode\":19},{\"code\":\"CH04\",\"name\":\"11 차체 결합\",\"i\":10,\"drive\":false,\"barcode\":20,\"tool\":{\"18\":23,\"42\":21,\"43\":22},\"vision\":24},{\"code\":\"CH05\",\"name\":\"12 하체 체결\",\"i\":11,\"drive\":false,\"tool\":{\"18\":27,\"42\":25,\"43\":26}},{\"code\":\"CH06\",\"name\":\"13 휠 장착\",\"i\":12,\"drive\":true,\"barcode\":28,\"tool\":{\"18\":31,\"42\":29,\"43\":30}},{\"code\":\"FN01\",\"name\":\"14 시트 장착\",\"i\":13,\"drive\":false,\"barcode\":32,\"tool\":{\"18\":35,\"42\":33,\"43\":34}},{\"code\":\"FN02\",\"name\":\"15 도어 재장착\",\"i\":14,\"drive\":false,\"barcode\":36,\"tool\":{\"18\":39,\"42\":37,\"43\":38}},{\"code\":\"FN03\",\"name\":\"16 유체 주입\",\"i\":15,\"drive\":false,\"barcode\":40},{\"code\":\"FN04\",\"name\":\"17 전장 확인\",\"i\":16,\"drive\":false,\"vision\":41},{\"code\":\"FN05\",\"name\":\"18 외관 검사\",\"i\":17,\"drive\":false,\"vision\":42},{\"code\":\"FN06\",\"name\":\"19 종합품질검사\",\"i\":18,\"drive\":false,\"barcode\":43,\"vision\":44},{\"code\":\"FN07\",\"name\":\"20 SIGN OFF\",\"i\":19,\"drive\":false},{\"code\":\"Repair\",\"name\":\"REPAIR 수리\",\"i\":20,\"drive\":false}])",
+    "id": "ac20000000000000",
+    "z": "ac21000000000000",
+    "type": "function",
+    "name": "통합 제어",
+    "x": 1820,
+    "y": 840,
+    "wires": [
+      [
+        "ac20000000000001"
+      ],
+      [
+        "ac20000000000003"
+      ],
+      [
+        "ac20000000000004"
+      ],
+      [
+        "ac20000000000103"
+      ],
+      [
+        "ac20000000000104"
+      ],
+      [
+        "ac20000000000105"
+      ],
+      [
+        "ac20000000000106"
+      ],
+      [
+        "ac20000000000107"
+      ],
+      [
+        "ac20000000000108"
+      ],
+      [
+        "ac20000000000109"
+      ],
+      [
+        "ac20000000000110"
+      ],
+      [
+        "ac20000000000111"
+      ],
+      [
+        "ac20000000000112"
+      ],
+      [
+        "ac20000000000113"
+      ],
+      [
+        "ac20000000000114"
+      ],
+      [
+        "ac20000000000115"
+      ],
+      [
+        "ac20000000000116"
+      ],
+      [
+        "ac20000000000117"
+      ],
+      [
+        "ac20000000000118"
+      ],
+      [
+        "ac20000000000119"
+      ],
+      [
+        "ac20000000000120"
+      ],
+      [
+        "ac20000000000121"
+      ],
+      [
+        "ac20000000000122"
+      ],
+      [
+        "ac20000000000123"
+      ],
+      [
+        "ac20000000000124"
+      ],
+      [
+        "ac20000000000125"
+      ],
+      [
+        "ac20000000000126"
+      ],
+      [
+        "ac20000000000127"
+      ],
+      [
+        "ac20000000000128"
+      ],
+      [
+        "ac20000000000129"
+      ],
+      [
+        "ac20000000000130"
+      ],
+      [
+        "ac20000000000131"
+      ],
+      [
+        "ac20000000000132"
+      ],
+      [
+        "ac20000000000133"
+      ],
+      [
+        "ac20000000000134"
+      ],
+      [
+        "ac20000000000135"
+      ],
+      [
+        "ac20000000000136"
+      ],
+      [
+        "ac20000000000137"
+      ],
+      [
+        "ac20000000000138"
+      ],
+      [
+        "ac20000000000139"
+      ],
+      [
+        "ac20000000000140"
+      ],
+      [
+        "ac20000000000141"
+      ],
+      [
+        "ac20000000000142"
+      ],
+      [
+        "ac20000000000143"
+      ],
+      [
+        "ac20000000000144"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"action\":\"start\"}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ac20000000000020",
+    "z": "ac21000000000000",
+    "type": "inject",
+    "name": "시운전 시작",
+    "x": 1300,
+    "y": 60,
+    "wires": [
+      [
+        "ac20000000000000"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"action\":\"stop\"}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ac20000000000021",
+    "z": "ac21000000000000",
+    "type": "inject",
+    "name": "이송 및 자동 트리거 정지",
+    "x": 1300,
+    "y": 114,
+    "wires": [
+      [
+        "ac20000000000000"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"action\":\"history\"}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ac20000000000022",
+    "z": "ac21000000000000",
+    "type": "inject",
+    "name": "VIN 이력",
+    "x": 1300,
+    "y": 168,
+    "wires": [
+      [
+        "ac20000000000000"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"action\":\"speed\",\"code\":\"TR07\",\"value\":0}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ac20000000000023",
+    "z": "ac21000000000000",
+    "type": "inject",
+    "name": "TR07 정지",
+    "x": 1300,
+    "y": 222,
+    "wires": [
+      [
+        "ac20000000000000"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"action\":\"speed\",\"code\":\"TR07\",\"value\":3}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ac20000000000024",
+    "z": "ac21000000000000",
+    "type": "inject",
+    "name": "TR07 저속",
+    "x": 1300,
+    "y": 276,
+    "wires": [
+      [
+        "ac20000000000000"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"action\":\"speed\",\"code\":\"TR07\",\"value\":1}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ac20000000000025",
+    "z": "ac21000000000000",
+    "type": "inject",
+    "name": "TR07 정속",
+    "x": 1300,
+    "y": 330,
+    "wires": [
+      [
+        "ac20000000000000"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"action\":\"speed\",\"code\":\"TR07\",\"value\":5}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ac20000000000026",
+    "z": "ac21000000000000",
+    "type": "inject",
+    "name": "TR07 고속",
+    "x": 1300,
+    "y": 384,
+    "wires": [
+      [
+        "ac20000000000000"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"action\":\"speed\",\"code\":\"CH06\",\"value\":0}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ac20000000000027",
+    "z": "ac21000000000000",
+    "type": "inject",
+    "name": "CH06 정지",
+    "x": 1300,
+    "y": 438,
+    "wires": [
+      [
+        "ac20000000000000"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"action\":\"speed\",\"code\":\"CH06\",\"value\":3}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ac20000000000028",
+    "z": "ac21000000000000",
+    "type": "inject",
+    "name": "CH06 저속",
+    "x": 1300,
+    "y": 492,
+    "wires": [
+      [
+        "ac20000000000000"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"action\":\"speed\",\"code\":\"CH06\",\"value\":1}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ac20000000000029",
+    "z": "ac21000000000000",
+    "type": "inject",
+    "name": "CH06 정속",
+    "x": 1300,
+    "y": 546,
+    "wires": [
+      [
+        "ac20000000000000"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"action\":\"speed\",\"code\":\"CH06\",\"value\":5}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ac20000000000030",
+    "z": "ac21000000000000",
+    "type": "inject",
+    "name": "CH06 고속",
+    "x": 1300,
+    "y": 600,
+    "wires": [
+      [
+        "ac20000000000000"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"action\":\"hold\",\"code\":\"TR07\",\"value\":true}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ac20000000000031",
+    "z": "ac21000000000000",
+    "type": "inject",
+    "name": "TR07 보류",
+    "x": 1560,
+    "y": 60,
+    "wires": [
+      [
+        "ac20000000000000"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"action\":\"hold\",\"code\":\"TR07\",\"value\":false}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ac20000000000032",
+    "z": "ac21000000000000",
+    "type": "inject",
+    "name": "TR07 해제",
+    "x": 1560,
+    "y": 114,
+    "wires": [
+      [
+        "ac20000000000000"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"action\":\"barcode\",\"code\":\"TR01\",\"value\":\"LON\"}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ac20000000000033",
+    "z": "ac21000000000000",
+    "type": "inject",
+    "name": "TR01 스캔",
+    "x": 1560,
+    "y": 168,
+    "wires": [
+      [
+        "ac20000000000000"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"action\":\"barcode\",\"code\":\"TR01\",\"value\":\"RESET\"}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ac20000000000034",
+    "z": "ac21000000000000",
+    "type": "inject",
+    "name": "TR01 초기화",
+    "x": 1560,
+    "y": 222,
+    "wires": [
+      [
+        "ac20000000000000"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"action\":\"vision\",\"code\":\"TR03\",\"value\":\"TRG\"}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ac20000000000035",
+    "z": "ac21000000000000",
+    "type": "inject",
+    "name": "TR03 검사",
+    "x": 1560,
+    "y": 276,
+    "wires": [
+      [
+        "ac20000000000000"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"action\":\"vision\",\"code\":\"TR03\",\"value\":\"RESET\"}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ac20000000000036",
+    "z": "ac21000000000000",
+    "type": "inject",
+    "name": "TR03 초기화",
+    "x": 1560,
+    "y": 330,
+    "wires": [
+      [
+        "ac20000000000000"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"action\":\"tool\",\"code\":\"TR05\",\"value\":0,\"mid\":42}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ac20000000000037",
+    "z": "ac21000000000000",
+    "type": "inject",
+    "name": "TR05 정지",
+    "x": 1560,
+    "y": 384,
+    "wires": [
+      [
+        "ac20000000000000"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"action\":\"tool\",\"code\":\"TR05\",\"value\":0,\"mid\":43}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ac20000000000038",
+    "z": "ac21000000000000",
+    "type": "inject",
+    "name": "TR05 허용",
+    "x": 1560,
+    "y": 438,
+    "wires": [
+      [
+        "ac20000000000000"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"action\":\"tool\",\"code\":\"TR05\",\"value\":1,\"mid\":18}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ac20000000000039",
+    "z": "ac21000000000000",
+    "type": "inject",
+    "name": "TR05 Pset 1",
+    "x": 1560,
+    "y": 492,
+    "wires": [
+      [
+        "ac20000000000000"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"action\":\"tool\",\"code\":\"TR05\",\"value\":0,\"mid\":18}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ac20000000000040",
+    "z": "ac21000000000000",
+    "type": "inject",
+    "name": "TR05 자동",
+    "x": 1560,
+    "y": 546,
+    "wires": [
+      [
+        "ac20000000000000"
+      ]
+    ]
+  }
+]

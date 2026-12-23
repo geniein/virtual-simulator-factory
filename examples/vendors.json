@@ -1,0 +1,71 @@
+{
+  "nodes": [
+    {
+      "id": "demo-0",
+      "name": "트림 01",
+      "x": 35,
+      "y": 90,
+      "group": "트림",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM Station\nVAR\n  Present AT %IX0.0 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\n  Work : TON;\n  External AT %IX2.0 : BOOL;\n  Lamp AT %QX2.0 : BOOL;\nEND_VAR\nLamp := External;\nWork(IN := Present AND Enabled, PT := T#2s);\nTransfer := Work.Q AND Ready;\nEND_PROGRAM"
+      },
+      "vendor": {
+        "kind": "mc",
+        "host": "127.0.0.1",
+        "port": 5000,
+        "base": 100
+      }
+    },
+    {
+      "id": "demo-1",
+      "name": "샤시 01",
+      "x": 285,
+      "y": 185,
+      "group": "샤시",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM Station\nVAR\n  Present AT %IX0.0 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\n  Work : TON;\n  External AT %IX2.0 : BOOL;\n  Lamp AT %QX2.0 : BOOL;\nEND_VAR\nLamp := External;\nWork(IN := Present AND Enabled, PT := T#2s);\nTransfer := Work.Q AND Ready;\nEND_PROGRAM"
+      },
+      "vendor": {
+        "kind": "s7",
+        "host": "127.0.0.1",
+        "port": 1102,
+        "base": 1
+      }
+    },
+    {
+      "id": "demo-2",
+      "name": "파이널 01",
+      "x": 535,
+      "y": 280,
+      "group": "파이널",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM Station\nVAR\n  Present AT %IX0.0 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\n  Work : TON;\n  External AT %IX2.0 : BOOL;\n  Lamp AT %QX2.0 : BOOL;\nEND_VAR\nLamp := External;\nWork(IN := Present AND Enabled, PT := T#2s);\nTransfer := Work.Q AND Ready;\nEND_PROGRAM"
+      },
+      "vendor": {
+        "kind": "cip",
+        "host": "127.0.0.1",
+        "port": 44818,
+        "base": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "demo-0",
+      "to": "demo-1"
+    },
+    {
+      "from": "demo-1",
+      "to": "demo-2"
+    }
+  ]
+}

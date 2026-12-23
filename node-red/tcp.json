@@ -10,7 +10,7 @@
     "id": "c5f0000000000001",
     "type": "op config",
     "z": "c5f0000000000000",
-    "name": "VSF TR-01",
+    "name": "VSF 배포 라인",
     "controllerIP": "127.0.0.1",
     "controllerPort": "4545",
     "keepAlive": 8000,
@@ -26,7 +26,7 @@
     "type": "op node",
     "z": "c5f0000000000000",
     "config": "c5f0000000000001",
-    "name": "TR-01 · lastTightening",
+    "name": "배포 라인 · lastTightening",
     "midGroup": "61",
     "revision": "1",
     "autoSubscribe": true,
@@ -114,7 +114,7 @@
     "id": "c5f0000000000012",
     "z": "c5f0000000000000",
     "type": "inject",
-    "name": "바코드 스캔",
+    "name": "최근 바코드",
     "x": 160,
     "y": 385,
     "wires": [
@@ -148,7 +148,7 @@
         "c5f0000000000015"
       ]
     ],
-    "func": "const kind=\"HR\";\nreturn (function peer(msg,context,node){\n  const session=msg._session || msg.status?._session\n  const op=kind==='TR-01'\n  const send=payload=>({_session:context.get('socket'),payload:Buffer.from(payload,'ascii')})\n  if(msg.status){\n    context.set('partial','')\n    context.set('ready',false)\n    context.set('socket',null)\n    if(msg.status.fill!=='green')return\n    if(!session?.id){node.error('TCP session missing');return}\n    context.set('socket',session)\n    if(op)return [send(frame('0001')),null]\n    return\n  }\n  if(!msg._session){\n    if(!context.get('socket'))return\n    if(op)return context.get('ready')?[send(frame('9999')),null]:null\n    return [send(kind==='HR'?'SCAN\\r':'TRG\\r'),null]\n  }\n  if(!session.id)return\n  context.set('socket',session)\n  let rest=(context.get('partial')||'')+Buffer.from(msg.payload).toString('latin1')\n  const replies=[],results=[]\n  try{\n    while(rest.length){\n      if(!op){\n        const end=rest.indexOf('\\r')\n        if(end<0)break\n        const raw=Buffer.from(rest.slice(0,end),'latin1').toString('utf8')\n        rest=rest.slice(end+1)\n        results.push({topic:kind==='HR'?'vsf/barcode':'vsf/vision',\n          payload:{raw,value:kind==='HR'?raw:raw.split(',')[0]}})\n        continue\n      }\n      if(rest.length<4)break\n      const n=Number(rest.slice(0,4))\n      if(!Number.isInteger(n)||n<20)throw Error('MID length')\n      if(rest.length<=n)break\n      if(rest[n]!=='\\0')throw Error('MID terminator')\n      const raw=rest.slice(0,n)\n      rest=rest.slice(n+1)\n      const mid=raw.slice(4,8)\n      if(mid==='0002')replies.push(send(frame('0060')))\n      else if(mid==='0005'&&raw.slice(20,24)==='0060')context.set('ready',true)\n      else if(mid==='0061'){\n        results.push({topic:'vsf/open-protocol',payload:{...parse(raw,kind),raw}})\n        if(raw[11]!=='1')replies.push(send(frame('0062')))\n      }else if(mid!=='9999')throw Error(raw)\n    }\n    if(rest.length>10000)throw Error('TCP buffer overflow')\n    context.set('partial',rest)\n  }catch(e){context.set('partial','');node.error(e.message)}\n  return [replies,results]\n})(msg,context,node)",
+    "func": "const kind=\"HR\";\nreturn (function peer(msg,context,node){\n  const session=msg._session || msg.status?._session\n  const op=kind==='OP'\n  const send=payload=>({_session:context.get('socket'),payload:Buffer.from(payload,'ascii')})\n  if(msg.status){\n    context.set('partial','')\n    context.set('ready',false)\n    context.set('socket',null)\n    if(msg.status.fill!=='green')return\n    if(!session?.id){node.error('TCP session missing');return}\n    context.set('socket',session)\n    if(op)return [send(frame('0001')),null]\n    return\n  }\n  if(!msg._session){\n    if(!context.get('socket'))return\n    if(op)return context.get('ready')?[send(frame('9999')),null]:null\n    return [send(kind==='HR'?'SCAN\\r':'TRG\\r'),null]\n  }\n  if(!session.id)return\n  context.set('socket',session)\n  let rest=(context.get('partial')||'')+Buffer.from(msg.payload).toString('latin1')\n  const replies=[],results=[]\n  try{\n    while(rest.length){\n      if(!op){\n        const end=rest.indexOf('\\r')\n        if(end<0)break\n        const raw=Buffer.from(rest.slice(0,end),'latin1').toString('utf8')\n        rest=rest.slice(end+1)\n        results.push({topic:kind==='HR'?'vsf/barcode':'vsf/vision',\n          payload:{raw,value:kind==='HR'?raw:raw.split(',')[0]}})\n        continue\n      }\n      if(rest.length<4)break\n      const n=Number(rest.slice(0,4))\n      if(!Number.isInteger(n)||n<20)throw Error('MID length')\n      if(rest.length<=n)break\n      if(rest[n]!=='\\0')throw Error('MID terminator')\n      const raw=rest.slice(0,n)\n      rest=rest.slice(n+1)\n      const mid=raw.slice(4,8)\n      if(mid==='0002')replies.push(send(frame('0060')))\n      else if(mid==='0005'&&raw.slice(20,24)==='0060')context.set('ready',true)\n      else if(mid==='0061'){\n        results.push({topic:'vsf/open-protocol',payload:{...parse(raw,kind),raw}})\n        if(raw[11]!=='1')replies.push(send(frame('0062')))\n      }else if(mid!=='9999')throw Error(raw)\n    }\n    if(rest.length>10000)throw Error('TCP buffer overflow')\n    context.set('partial',rest)\n  }catch(e){context.set('partial','');node.error(e.message)}\n  return [replies,results]\n})(msg,context,node)",
     "outputs": 2,
     "libs": [],
     "initialize": "",
@@ -225,7 +225,7 @@
     "id": "c5f0000000000022",
     "z": "c5f0000000000000",
     "type": "inject",
-    "name": "비전 검사",
+    "name": "최근 비전",
     "x": 160,
     "y": 595,
     "wires": [
@@ -259,7 +259,7 @@
         "c5f0000000000025"
       ]
     ],
-    "func": "const kind=\"VS\";\nreturn (function peer(msg,context,node){\n  const session=msg._session || msg.status?._session\n  const op=kind==='TR-01'\n  const send=payload=>({_session:context.get('socket'),payload:Buffer.from(payload,'ascii')})\n  if(msg.status){\n    context.set('partial','')\n    context.set('ready',false)\n    context.set('socket',null)\n    if(msg.status.fill!=='green')return\n    if(!session?.id){node.error('TCP session missing');return}\n    context.set('socket',session)\n    if(op)return [send(frame('0001')),null]\n    return\n  }\n  if(!msg._session){\n    if(!context.get('socket'))return\n    if(op)return context.get('ready')?[send(frame('9999')),null]:null\n    return [send(kind==='HR'?'SCAN\\r':'TRG\\r'),null]\n  }\n  if(!session.id)return\n  context.set('socket',session)\n  let rest=(context.get('partial')||'')+Buffer.from(msg.payload).toString('latin1')\n  const replies=[],results=[]\n  try{\n    while(rest.length){\n      if(!op){\n        const end=rest.indexOf('\\r')\n        if(end<0)break\n        const raw=Buffer.from(rest.slice(0,end),'latin1').toString('utf8')\n        rest=rest.slice(end+1)\n        results.push({topic:kind==='HR'?'vsf/barcode':'vsf/vision',\n          payload:{raw,value:kind==='HR'?raw:raw.split(',')[0]}})\n        continue\n      }\n      if(rest.length<4)break\n      const n=Number(rest.slice(0,4))\n      if(!Number.isInteger(n)||n<20)throw Error('MID length')\n      if(rest.length<=n)break\n      if(rest[n]!=='\\0')throw Error('MID terminator')\n      const raw=rest.slice(0,n)\n      rest=rest.slice(n+1)\n      const mid=raw.slice(4,8)\n      if(mid==='0002')replies.push(send(frame('0060')))\n      else if(mid==='0005'&&raw.slice(20,24)==='0060')context.set('ready',true)\n      else if(mid==='0061'){\n        results.push({topic:'vsf/open-protocol',payload:{...parse(raw,kind),raw}})\n        if(raw[11]!=='1')replies.push(send(frame('0062')))\n      }else if(mid!=='9999')throw Error(raw)\n    }\n    if(rest.length>10000)throw Error('TCP buffer overflow')\n    context.set('partial',rest)\n  }catch(e){context.set('partial','');node.error(e.message)}\n  return [replies,results]\n})(msg,context,node)",
+    "func": "const kind=\"VS\";\nreturn (function peer(msg,context,node){\n  const session=msg._session || msg.status?._session\n  const op=kind==='OP'\n  const send=payload=>({_session:context.get('socket'),payload:Buffer.from(payload,'ascii')})\n  if(msg.status){\n    context.set('partial','')\n    context.set('ready',false)\n    context.set('socket',null)\n    if(msg.status.fill!=='green')return\n    if(!session?.id){node.error('TCP session missing');return}\n    context.set('socket',session)\n    if(op)return [send(frame('0001')),null]\n    return\n  }\n  if(!msg._session){\n    if(!context.get('socket'))return\n    if(op)return context.get('ready')?[send(frame('9999')),null]:null\n    return [send(kind==='HR'?'SCAN\\r':'TRG\\r'),null]\n  }\n  if(!session.id)return\n  context.set('socket',session)\n  let rest=(context.get('partial')||'')+Buffer.from(msg.payload).toString('latin1')\n  const replies=[],results=[]\n  try{\n    while(rest.length){\n      if(!op){\n        const end=rest.indexOf('\\r')\n        if(end<0)break\n        const raw=Buffer.from(rest.slice(0,end),'latin1').toString('utf8')\n        rest=rest.slice(end+1)\n        results.push({topic:kind==='HR'?'vsf/barcode':'vsf/vision',\n          payload:{raw,value:kind==='HR'?raw:raw.split(',')[0]}})\n        continue\n      }\n      if(rest.length<4)break\n      const n=Number(rest.slice(0,4))\n      if(!Number.isInteger(n)||n<20)throw Error('MID length')\n      if(rest.length<=n)break\n      if(rest[n]!=='\\0')throw Error('MID terminator')\n      const raw=rest.slice(0,n)\n      rest=rest.slice(n+1)\n      const mid=raw.slice(4,8)\n      if(mid==='0002')replies.push(send(frame('0060')))\n      else if(mid==='0005'&&raw.slice(20,24)==='0060')context.set('ready',true)\n      else if(mid==='0061'){\n        results.push({topic:'vsf/open-protocol',payload:{...parse(raw,kind),raw}})\n        if(raw[11]!=='1')replies.push(send(frame('0062')))\n      }else if(mid!=='9999')throw Error(raw)\n    }\n    if(rest.length>10000)throw Error('TCP buffer overflow')\n    context.set('partial',rest)\n  }catch(e){context.set('partial','');node.error(e.message)}\n  return [replies,results]\n})(msg,context,node)",
     "outputs": 2,
     "libs": [],
     "initialize": "",

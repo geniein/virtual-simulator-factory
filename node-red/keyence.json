@@ -1,0 +1,371 @@
+[
+  {
+    "id": "ce11000000000000",
+    "type": "tab",
+    "label": "VSF · KEYENCE TCP 제어",
+    "disabled": false,
+    "info": "모의 명령 · examples/keyence.json 배포 후 차량 진입 → LON → TRG → SIGN OFF. PW,000은 자동 선택."
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payloadType": "json",
+    "payload": "\"LON\\r\"",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ce11000000000100",
+    "type": "inject",
+    "z": "ce11000000000000",
+    "name": "LON",
+    "x": 150,
+    "y": 78,
+    "wires": [
+      [
+        "ce11000000000110"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payloadType": "json",
+    "payload": "\"LOFF\\r\"",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ce11000000000101",
+    "type": "inject",
+    "z": "ce11000000000000",
+    "name": "LOFF",
+    "x": 150,
+    "y": 130,
+    "wires": [
+      [
+        "ce11000000000110"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payloadType": "json",
+    "payload": "\"RESET\\r\"",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ce11000000000102",
+    "type": "inject",
+    "z": "ce11000000000000",
+    "name": "RESET",
+    "x": 150,
+    "y": 182,
+    "wires": [
+      [
+        "ce11000000000110"
+      ]
+    ]
+  },
+  {
+    "server": "127.0.0.1",
+    "port": "12101",
+    "out": "char",
+    "ret": "buffer",
+    "splitc": "0x0D",
+    "newline": "",
+    "trim": false,
+    "tls": "",
+    "id": "ce11000000000110",
+    "type": "tcp request",
+    "z": "ce11000000000000",
+    "name": "HR-X100WB · 12101",
+    "x": 410,
+    "y": 130,
+    "wires": [
+      [
+        "ce11000000000111"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decode(msg,kind){\n  const raw=Buffer.from(msg.payload).toString('utf8').replace(/[\\r\\n]+$/,'')\n  const [status,vin,score,mode]=raw.split(',')\n  const send=(type,fields)=>({topic:'vsf/'+kind+'/'+type,payload:{raw,...fields}})\n  if(!raw)throw Error('빈 응답')\n  if(status==='ER')return send('error',{command:vin,code:score})\n  if(status==='PR')return send('program',{program:vin})\n  if(status==='OK'&&!score)return send('ack',{command:vin})\n  if(kind==='barcode'){\n    const ok=!['NOREAD','WRONG-VIN'].includes(raw)\n    return send('result',{ok,vin:ok?raw:null})\n  }\n  if(!['OK','NG','ERR'].includes(status)||!vin||!score||!Number.isFinite(Number(score)))\n    throw Error('비전 응답 확인 · '+raw)\n  return send('result',{ok:status==='OK',status,vin,score:Number(score),mode})\n})(msg,\"barcode\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ce11000000000111",
+    "type": "function",
+    "z": "ce11000000000000",
+    "name": "응답 판별",
+    "x": 680,
+    "y": 130,
+    "wires": [
+      [
+        "ce11000000000112"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ce11000000000112",
+    "type": "debug",
+    "z": "ce11000000000000",
+    "name": "barcode",
+    "x": 900,
+    "y": 130,
+    "wires": []
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payloadType": "json",
+    "payload": "\"TRG\\r\"",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ce11000000000200",
+    "type": "inject",
+    "z": "ce11000000000000",
+    "name": "TRG",
+    "x": 150,
+    "y": 304,
+    "wires": [
+      [
+        "ce11000000000210"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payloadType": "json",
+    "payload": "\"PR\\r\"",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ce11000000000201",
+    "type": "inject",
+    "z": "ce11000000000000",
+    "name": "PR",
+    "x": 150,
+    "y": 356,
+    "wires": [
+      [
+        "ce11000000000210"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payloadType": "json",
+    "payload": "\"PW,000\\r\"",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ce11000000000202",
+    "type": "inject",
+    "z": "ce11000000000000",
+    "name": "PW,000",
+    "x": 150,
+    "y": 408,
+    "wires": [
+      [
+        "ce11000000000210"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payloadType": "json",
+    "payload": "\"PW,001\\r\"",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ce11000000000203",
+    "type": "inject",
+    "z": "ce11000000000000",
+    "name": "PW,001",
+    "x": 150,
+    "y": 460,
+    "wires": [
+      [
+        "ce11000000000210"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payloadType": "json",
+    "payload": "\"PW,002\\r\"",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ce11000000000204",
+    "type": "inject",
+    "z": "ce11000000000000",
+    "name": "PW,002",
+    "x": 150,
+    "y": 512,
+    "wires": [
+      [
+        "ce11000000000210"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payloadType": "json",
+    "payload": "\"PW,003\\r\"",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ce11000000000205",
+    "type": "inject",
+    "z": "ce11000000000000",
+    "name": "PW,003",
+    "x": 150,
+    "y": 564,
+    "wires": [
+      [
+        "ce11000000000210"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payloadType": "json",
+    "payload": "\"RESET\\r\"",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "ce11000000000206",
+    "type": "inject",
+    "z": "ce11000000000000",
+    "name": "RESET",
+    "x": 150,
+    "y": 616,
+    "wires": [
+      [
+        "ce11000000000210"
+      ]
+    ]
+  },
+  {
+    "server": "127.0.0.1",
+    "port": "12102",
+    "out": "char",
+    "ret": "buffer",
+    "splitc": "0x0D",
+    "newline": "",
+    "trim": false,
+    "tls": "",
+    "id": "ce11000000000210",
+    "type": "tcp request",
+    "z": "ce11000000000000",
+    "name": "VS-L32CX · 12102",
+    "x": 410,
+    "y": 460,
+    "wires": [
+      [
+        "ce11000000000211"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decode(msg,kind){\n  const raw=Buffer.from(msg.payload).toString('utf8').replace(/[\\r\\n]+$/,'')\n  const [status,vin,score,mode]=raw.split(',')\n  const send=(type,fields)=>({topic:'vsf/'+kind+'/'+type,payload:{raw,...fields}})\n  if(!raw)throw Error('빈 응답')\n  if(status==='ER')return send('error',{command:vin,code:score})\n  if(status==='PR')return send('program',{program:vin})\n  if(status==='OK'&&!score)return send('ack',{command:vin})\n  if(kind==='barcode'){\n    const ok=!['NOREAD','WRONG-VIN'].includes(raw)\n    return send('result',{ok,vin:ok?raw:null})\n  }\n  if(!['OK','NG','ERR'].includes(status)||!vin||!score||!Number.isFinite(Number(score)))\n    throw Error('비전 응답 확인 · '+raw)\n  return send('result',{ok:status==='OK',status,vin,score:Number(score),mode})\n})(msg,\"vision\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "ce11000000000211",
+    "type": "function",
+    "z": "ce11000000000000",
+    "name": "응답 판별",
+    "x": 680,
+    "y": 460,
+    "wires": [
+      [
+        "ce11000000000212"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ce11000000000212",
+    "type": "debug",
+    "z": "ce11000000000000",
+    "name": "vision",
+    "x": 900,
+    "y": 460,
+    "wires": []
+  },
+  {
+    "scope": null,
+    "uncaught": false,
+    "id": "ce11000000000001",
+    "type": "catch",
+    "z": "ce11000000000000",
+    "name": "통신 및 파싱 오류",
+    "x": 410,
+    "y": 700,
+    "wires": [
+      [
+        "ce11000000000002"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "ce11000000000002",
+    "type": "debug",
+    "z": "ce11000000000000",
+    "name": "오류 상세",
+    "x": 690,
+    "y": 700,
+    "wires": []
+  }
+]

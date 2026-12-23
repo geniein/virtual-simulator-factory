@@ -3,11 +3,6 @@ export const catalog=[
   {id:'VS',name:'비전 카메라',model:'VS-L32CX'}
 ]
 
-export function sample(id,n){
-  const vin='VSF'+String(n).padStart(6,'0')
-  return id==='HR'?vin:[n%4?'OK':'NG',vin,n%4?'98.5':'62.0'].join(',')
-}
-
 // A configurable application format, not a fixed KEYENCE telegram.
 export function reading(id,raw,index=0){
   const token=raw.split(',')[index]?.trim().toUpperCase()
@@ -28,11 +23,4 @@ export function linesFrom(ending){
       rest=rest.subarray(end+ending.length)
     }
   }
-}
-
-// Preserve VIN identity. Draw a score below 90 on about 5% of inspections.
-export function vehicleSample(id,vin,random=Math.random){
-  if(id==='HR')return vin
-  const score=random()<0.05?6000+Math.floor(random()*3000):9000+Math.floor(random()*1001)
-  return [score>=9000?'OK':'NG',vin,(score/100).toFixed(2)].join(',')
 }

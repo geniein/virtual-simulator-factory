@@ -1,0 +1,25 @@
+{
+  "nodes": [
+    {
+      "id": "CTRL01",
+      "name": "원격 체결 제어",
+      "x": 160,
+      "y": 120,
+      "group": "트림",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM Controlled\nVAR\n  Present AT %IX0.0 : BOOL;\n  Tightened AT %IX0.3 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  RemotePermit AT %IX2.0 : BOOL;\n  ToolStart AT %QX0.2 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\n  PermitLamp AT %QX2.0 : BOOL;\nEND_VAR\nPermitLamp := RemotePermit;\nToolStart := Present AND Enabled AND RemotePermit AND NOT Tightened;\nTransfer := Present AND Enabled AND RemotePermit AND Tightened AND Ready;\nEND_PROGRAM"
+      },
+      "devices": [
+        {
+          "kind": "tightening",
+          "port": 12012,
+          "trigger": "plc"
+        }
+      ]
+    }
+  ],
+  "edges": []
+}

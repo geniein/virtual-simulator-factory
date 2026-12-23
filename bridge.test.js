@@ -1,8 +1,8 @@
+import {EventEmitter} from 'node:events'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {journal,nextTightening} from './bridge.js'
-import {parse,mockResult} from './protocol.js'
+import {journal,forwardResults} from './bridge.js'
 
 test('feed supports pagination, repeated payloads, gaps and restart',()=>{
   const feed=journal(120)
@@ -16,18 +16,7 @@ test('feed supports pagination, repeated payloads, gaps and restart',()=>{
   assert.equal(feed.read(second.cursor).events.length,0)
   assert.equal(journal().read(second.cursor).reset,true)
 })
-test('TR-01 overrides one tightening only and goes through MID 0061',()=>{
-  const next=nextTightening()
-  const r={station:'TR-01',ok:true,at:new Date().toISOString(),vin:'TEST',angle:100,torque:26}
-  assert.ok(next.queue(false))
-  assert.equal(next.queue(true),false)
-  assert.equal(next.apply({...r,station:'TR-02'}).ok,true)
-  const event=parse(mockResult(next.apply(r),1).slice(0,-1),r.station)
-  assert.equal(event.ok,false)
-  assert.equal(event.torque,12)
-  assert.equal(next.apply(r).torque,26)
-})
-test('Node-RED exported functions route three topics and build mock requests',()=>{
+test('Node-RED exported functions route three topics',()=>{
   const nodes=JSON.parse(readFileSync('node-red/vsf.json'))
   const flow=new Map()
   const run=(name,msg)=>new Function('msg','flow','env',nodes.find(n=>n.name===name).func)(msg,flow,new Map())
@@ -39,10 +28,16 @@ test('Node-RED exported functions route three topics and build mock requests',()
   const result=run('설비별 분기',{statusCode:200,payload})
   assert.deepEqual(result.slice(0,3).map(rows=>rows[0].topic),topics)
   assert.equal(new URL(run('마지막 순번',{}).url).searchParams.get('cursor'),payload.cursor)
-  for(const action of ['OK','NOK','HR','VS']){
-    const req=run('모의 장비만',{payload:action})
-    assert.equal(req.url,'http://127.0.0.1:3100/mock/'+action)
-    assert.equal(req.headers['X-VSF'],'1')
-  }
-  assert.equal(run('모의 장비만',{payload:'live'}),null)
+  assert.ok(!nodes.some(n=>n.method==='POST'))
+})
+
+test('no feed until a station returns a result; station and raw wire data are retained',()=>{
+  const line=new EventEmitter(),feed=journal(),wire=[]
+  forwardResults(line,feed,(id,raw)=>wire.push([id,raw]))
+  assert.deepEqual(feed.read().events,[])
+  line.emit('result',{station:'custom-42',name:'검사',kind:'vision',result:{vin:'VIN-7',ok:true},raw:'OK,VIN-7,99'})
+  const [event]=feed.read().events
+  assert.equal(event.payload.station,'custom-42')
+  assert.equal(event.payload.value,'OK')
+  assert.deepEqual(wire,[['VS','OK,VIN-7,99']])
 })

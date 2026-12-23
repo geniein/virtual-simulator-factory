@@ -1,0 +1,507 @@
+[
+  {
+    "id": "dad0000000000000",
+    "type": "tab",
+    "label": "VSF · PLC 데이터 메모리",
+    "disabled": false,
+    "info": "첫 번째 PLC 전용 · 쓰기는 수동으로 한 필드씩 실행합니다."
+  },
+  {
+    "id": "dad0000000000001",
+    "type": "modbus-client",
+    "z": "dad0000000000000",
+    "name": "VSF PLC · Unit 1",
+    "clienttype": "tcp",
+    "tcpHost": "127.0.0.1",
+    "tcpPort": "1502",
+    "tcpType": "DEFAULT",
+    "unit_id": "1",
+    "bufferCommands": true,
+    "commandDelay": "1",
+    "clientTimeout": "1000",
+    "reconnectOnTimeout": true,
+    "reconnectTimeout": "2000",
+    "parallelUnitIdsAllowed": false,
+    "stateLogEnabled": false,
+    "queueLogEnabled": false,
+    "failureLogEnabled": true
+  },
+  {
+    "id": "dad0000000000002",
+    "type": "OpcUa-Endpoint",
+    "z": "dad0000000000000",
+    "name": "VSF 4840",
+    "endpoint": "opc.tcp://127.0.0.1:4840/vsf",
+    "secpol": "None",
+    "secmode": "None",
+    "none": true,
+    "login": false,
+    "usercert": false,
+    "usercertificate": "",
+    "userprivatekey": ""
+  },
+  {
+    "id": "dad0000000000003",
+    "type": "modbus-read",
+    "name": "FC03 · 첫 PLC",
+    "z": "dad0000000000000",
+    "x": 140,
+    "y": 80,
+    "wires": [
+      [
+        "dad0000000000004"
+      ],
+      []
+    ],
+    "unitid": "1",
+    "server": "dad0000000000001",
+    "dataType": "HoldingRegister",
+    "showStatusActivities": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": false,
+    "adr": "10016",
+    "quantity": "48",
+    "rate": "1",
+    "rateUnit": "s",
+    "delayOnStart": true,
+    "startDelayTime": "1",
+    "useIOFile": false,
+    "useIOForPayload": false
+  },
+  {
+    "func": "function readField(buf,{type,offset}){\n  const pos=(offset-16)*2\n  if(type==='UInt16')return buf.readUInt16BE(pos)\n  if(type==='UInt32')return buf.readUInt32BE(pos)\n  if(type==='Float')return buf.readFloatBE(pos)\n  const raw=buf.subarray(pos,pos+24)\n  const end=raw.indexOf(0)\n  return raw.toString('utf8',0,end<0?24:end)\n}\nconst buf=Buffer.alloc(96)\nif(msg.payload.length!==48)throw Error('FC03 length')\nmsg.payload.forEach((word,i)=>buf.writeUInt16BE(word,i*2))\nreturn {payload:Object.fromEntries([{\"name\":\"Word3\",\"type\":\"UInt16\",\"words\":1,\"offset\":16},{\"name\":\"Word4\",\"type\":\"UInt16\",\"words\":1,\"offset\":17},{\"name\":\"Word5\",\"type\":\"UInt16\",\"words\":1,\"offset\":18},{\"name\":\"Word6\",\"type\":\"UInt16\",\"words\":1,\"offset\":19},{\"name\":\"Word7\",\"type\":\"UInt16\",\"words\":1,\"offset\":20},{\"name\":\"Word8\",\"type\":\"UInt16\",\"words\":1,\"offset\":21},{\"name\":\"Word9\",\"type\":\"UInt16\",\"words\":1,\"offset\":22},{\"name\":\"Word10\",\"type\":\"UInt16\",\"words\":1,\"offset\":23},{\"name\":\"DWord0\",\"type\":\"UInt32\",\"words\":2,\"offset\":24},{\"name\":\"DWord1\",\"type\":\"UInt32\",\"words\":2,\"offset\":26},{\"name\":\"DWord2\",\"type\":\"UInt32\",\"words\":2,\"offset\":28},{\"name\":\"DWord3\",\"type\":\"UInt32\",\"words\":2,\"offset\":30},{\"name\":\"Float0\",\"type\":\"Float\",\"words\":2,\"offset\":32},{\"name\":\"Float1\",\"type\":\"Float\",\"words\":2,\"offset\":34},{\"name\":\"Float2\",\"type\":\"Float\",\"words\":2,\"offset\":36},{\"name\":\"Float3\",\"type\":\"Float\",\"words\":2,\"offset\":38},{\"name\":\"String0\",\"type\":\"String\",\"words\":12,\"offset\":40},{\"name\":\"String1\",\"type\":\"String\",\"words\":12,\"offset\":52}].map(f=>[f.name,readField(buf,f)]))}",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "dad0000000000004",
+    "z": "dad0000000000000",
+    "type": "function",
+    "name": "데이터 변환",
+    "x": 420,
+    "y": 80,
+    "wires": [
+      [
+        "dad0000000000005"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "id": "dad0000000000005",
+    "z": "dad0000000000000",
+    "type": "debug",
+    "name": "Modbus 메모리",
+    "x": 710,
+    "y": 80,
+    "wires": []
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"name\":\"Word3\",\"value\":1234}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "dad0000000000010",
+    "z": "dad0000000000000",
+    "type": "inject",
+    "name": "Modbus · Word3",
+    "x": 160,
+    "y": 165,
+    "wires": [
+      [
+        "dad0000000000020"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"name\":\"DWord0\",\"value\":4000000000}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "dad0000000000011",
+    "z": "dad0000000000000",
+    "type": "inject",
+    "name": "Modbus · DWord0",
+    "x": 160,
+    "y": 223,
+    "wires": [
+      [
+        "dad0000000000020"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"name\":\"Float0\",\"value\":-12.5}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "dad0000000000012",
+    "z": "dad0000000000000",
+    "type": "inject",
+    "name": "Modbus · Float0",
+    "x": 160,
+    "y": 281,
+    "wires": [
+      [
+        "dad0000000000020"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"name\":\"String0\",\"value\":\"트림-A\"}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "dad0000000000013",
+    "z": "dad0000000000000",
+    "type": "inject",
+    "name": "Modbus · String0",
+    "x": 160,
+    "y": 339,
+    "wires": [
+      [
+        "dad0000000000020"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"name\":\"Word3\",\"value\":1234}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "dad0000000000014",
+    "z": "dad0000000000000",
+    "type": "inject",
+    "name": "OPC UA · Word3",
+    "x": 160,
+    "y": 397,
+    "wires": [
+      [
+        "dad0000000000022"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"name\":\"DWord0\",\"value\":4000000000}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "dad0000000000015",
+    "z": "dad0000000000000",
+    "type": "inject",
+    "name": "OPC UA · DWord0",
+    "x": 160,
+    "y": 455,
+    "wires": [
+      [
+        "dad0000000000022"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"name\":\"Float0\",\"value\":-12.5}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "dad0000000000016",
+    "z": "dad0000000000000",
+    "type": "inject",
+    "name": "OPC UA · Float0",
+    "x": 160,
+    "y": 513,
+    "wires": [
+      [
+        "dad0000000000022"
+      ]
+    ]
+  },
+  {
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{\"name\":\"String0\",\"value\":\"트림-A\"}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "id": "dad0000000000017",
+    "z": "dad0000000000000",
+    "type": "inject",
+    "name": "OPC UA · String0",
+    "x": 160,
+    "y": 571,
+    "wires": [
+      [
+        "dad0000000000022"
+      ]
+    ]
+  },
+  {
+    "func": "const f=[{\"name\":\"Word3\",\"type\":\"UInt16\",\"words\":1,\"offset\":16},{\"name\":\"Word4\",\"type\":\"UInt16\",\"words\":1,\"offset\":17},{\"name\":\"Word5\",\"type\":\"UInt16\",\"words\":1,\"offset\":18},{\"name\":\"Word6\",\"type\":\"UInt16\",\"words\":1,\"offset\":19},{\"name\":\"Word7\",\"type\":\"UInt16\",\"words\":1,\"offset\":20},{\"name\":\"Word8\",\"type\":\"UInt16\",\"words\":1,\"offset\":21},{\"name\":\"Word9\",\"type\":\"UInt16\",\"words\":1,\"offset\":22},{\"name\":\"Word10\",\"type\":\"UInt16\",\"words\":1,\"offset\":23},{\"name\":\"DWord0\",\"type\":\"UInt32\",\"words\":2,\"offset\":24},{\"name\":\"DWord1\",\"type\":\"UInt32\",\"words\":2,\"offset\":26},{\"name\":\"DWord2\",\"type\":\"UInt32\",\"words\":2,\"offset\":28},{\"name\":\"DWord3\",\"type\":\"UInt32\",\"words\":2,\"offset\":30},{\"name\":\"Float0\",\"type\":\"Float\",\"words\":2,\"offset\":32},{\"name\":\"Float1\",\"type\":\"Float\",\"words\":2,\"offset\":34},{\"name\":\"Float2\",\"type\":\"Float\",\"words\":2,\"offset\":36},{\"name\":\"Float3\",\"type\":\"Float\",\"words\":2,\"offset\":38},{\"name\":\"String0\",\"type\":\"String\",\"words\":12,\"offset\":40},{\"name\":\"String1\",\"type\":\"String\",\"words\":12,\"offset\":52}].find(f=>f.name===msg.payload.name)\nif(!f)throw Error('태그 확인')\nconst v=msg.payload.value\nif(f.type==='String'){\n  if(typeof v!=='string'||Buffer.byteLength(v)>24||v.includes('\\0')||Buffer.from(v).toString()!==v)throw Error('UTF-8 24 bytes')\n}else if(f.type==='Float'){\n  if(!Number.isFinite(v)||!Number.isFinite(Math.fround(v)))throw Error('Float 범위')\n}else if(!Number.isInteger(v)||v<0||v>=2**(16*f.words))throw Error('정수 범위')\nconst b=Buffer.alloc(f.words*2)\nif(f.type==='String')b.write(v)\nelse if(f.type==='Float')b.writeFloatBE(v)\nelse b.writeUIntBE(v,0,b.length)\nreturn {payload:{fc:16,unitid:1,address:10000+f.offset,quantity:f.words,\n  value:Array.from({length:f.words},(_,i)=>b.readUInt16BE(i*2))}}",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "dad0000000000020",
+    "z": "dad0000000000000",
+    "type": "function",
+    "name": "FC16 인코딩",
+    "x": 440,
+    "y": 240,
+    "wires": [
+      [
+        "dad0000000000021"
+      ]
+    ]
+  },
+  {
+    "server": "dad0000000000001",
+    "showErrors": true,
+    "id": "dad0000000000021",
+    "z": "dad0000000000000",
+    "type": "modbus-flex-write",
+    "name": "Modbus 쓰기",
+    "x": 730,
+    "y": 240,
+    "wires": [
+      [
+        "dad0000000000029"
+      ],
+      []
+    ]
+  },
+  {
+    "func": "const f=[{\"name\":\"Word3\",\"type\":\"UInt16\",\"words\":1,\"offset\":16},{\"name\":\"Word4\",\"type\":\"UInt16\",\"words\":1,\"offset\":17},{\"name\":\"Word5\",\"type\":\"UInt16\",\"words\":1,\"offset\":18},{\"name\":\"Word6\",\"type\":\"UInt16\",\"words\":1,\"offset\":19},{\"name\":\"Word7\",\"type\":\"UInt16\",\"words\":1,\"offset\":20},{\"name\":\"Word8\",\"type\":\"UInt16\",\"words\":1,\"offset\":21},{\"name\":\"Word9\",\"type\":\"UInt16\",\"words\":1,\"offset\":22},{\"name\":\"Word10\",\"type\":\"UInt16\",\"words\":1,\"offset\":23},{\"name\":\"DWord0\",\"type\":\"UInt32\",\"words\":2,\"offset\":24},{\"name\":\"DWord1\",\"type\":\"UInt32\",\"words\":2,\"offset\":26},{\"name\":\"DWord2\",\"type\":\"UInt32\",\"words\":2,\"offset\":28},{\"name\":\"DWord3\",\"type\":\"UInt32\",\"words\":2,\"offset\":30},{\"name\":\"Float0\",\"type\":\"Float\",\"words\":2,\"offset\":32},{\"name\":\"Float1\",\"type\":\"Float\",\"words\":2,\"offset\":34},{\"name\":\"Float2\",\"type\":\"Float\",\"words\":2,\"offset\":36},{\"name\":\"Float3\",\"type\":\"Float\",\"words\":2,\"offset\":38},{\"name\":\"String0\",\"type\":\"String\",\"words\":12,\"offset\":40},{\"name\":\"String1\",\"type\":\"String\",\"words\":12,\"offset\":52}].find(f=>f.name===msg.payload.name)\nif(!f)throw Error('태그 확인')\nconst v=msg.payload.value\nif(f.type==='String'){\n  if(typeof v!=='string'||Buffer.byteLength(v)>24||v.includes('\\0')||Buffer.from(v).toString()!==v)throw Error('UTF-8 24 bytes')\n}else if(f.type==='Float'){\n  if(!Number.isFinite(v)||!Number.isFinite(Math.fround(v)))throw Error('Float 범위')\n}else if(!Number.isInteger(v)||v<0||v>=2**(16*f.words))throw Error('정수 범위')\nreturn {field:f,value:v,topic:'ns=0;i=2255'}",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "dad0000000000022",
+    "z": "dad0000000000000",
+    "type": "function",
+    "name": "태그 확인",
+    "x": 440,
+    "y": 450,
+    "wires": [
+      [
+        "dad0000000000023"
+      ]
+    ]
+  },
+  {
+    "id": "dad0000000000023",
+    "z": "dad0000000000000",
+    "type": "OpcUa-Client",
+    "name": "NamespaceArray",
+    "x": 720,
+    "y": 450,
+    "wires": [
+      [
+        "dad0000000000024"
+      ],
+      [],
+      []
+    ],
+    "endpoint": "dad0000000000002",
+    "action": "read",
+    "time": 1,
+    "timeUnit": "s",
+    "certificate": "n",
+    "localfile": "",
+    "localkeyfile": "",
+    "securitymode": "None",
+    "securitypolicy": "None",
+    "useTransport": false,
+    "keepsessionalive": true,
+    "setstatusandtime": true,
+    "deadbandtype": "a",
+    "deadbandvalue": 1,
+    "outputs": 3
+  },
+  {
+    "func": "const ns=msg.payload.indexOf('urn:vsf:assembly')\nif(ns<1)throw Error('namespace')\nreturn {field:msg.field,value:msg.value,ns,topic:'ns='+ns+';s=VSF.StationIds'}",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "dad0000000000024",
+    "z": "dad0000000000000",
+    "type": "function",
+    "name": "공정 조회",
+    "x": 970,
+    "y": 450,
+    "wires": [
+      [
+        "dad0000000000025"
+      ]
+    ]
+  },
+  {
+    "id": "dad0000000000025",
+    "z": "dad0000000000000",
+    "type": "OpcUa-Client",
+    "name": "StationIds",
+    "x": 440,
+    "y": 570,
+    "wires": [
+      [
+        "dad0000000000026"
+      ],
+      [],
+      []
+    ],
+    "endpoint": "dad0000000000002",
+    "action": "read",
+    "time": 1,
+    "timeUnit": "s",
+    "certificate": "n",
+    "localfile": "",
+    "localkeyfile": "",
+    "securitymode": "None",
+    "securitypolicy": "None",
+    "useTransport": false,
+    "keepsessionalive": true,
+    "setstatusandtime": true,
+    "deadbandtype": "a",
+    "deadbandvalue": 1,
+    "outputs": 3
+  },
+  {
+    "func": "const [id]=JSON.parse(msg.payload)\nif(!id)throw Error('공정 배포 확인')\nreturn {topic:'ns='+msg.ns+';s=VSF.PLC.'+encodeURIComponent(id)+'.'+msg.field.name,datatype:msg.field.type,payload:msg.value}",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "dad0000000000026",
+    "z": "dad0000000000000",
+    "type": "function",
+    "name": "첫 PLC 태그",
+    "x": 720,
+    "y": 570,
+    "wires": [
+      [
+        "dad0000000000027"
+      ]
+    ]
+  },
+  {
+    "id": "dad0000000000027",
+    "z": "dad0000000000000",
+    "type": "OpcUa-Client",
+    "name": "OPC UA 쓰기",
+    "x": 970,
+    "y": 570,
+    "wires": [
+      [
+        "dad0000000000029"
+      ],
+      [],
+      []
+    ],
+    "endpoint": "dad0000000000002",
+    "action": "write",
+    "time": 1,
+    "timeUnit": "s",
+    "certificate": "n",
+    "localfile": "",
+    "localkeyfile": "",
+    "securitymode": "None",
+    "securitypolicy": "None",
+    "useTransport": false,
+    "keepsessionalive": true,
+    "setstatusandtime": true,
+    "deadbandtype": "a",
+    "deadbandvalue": 1,
+    "outputs": 3
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "id": "dad0000000000029",
+    "z": "dad0000000000000",
+    "type": "debug",
+    "name": "쓰기 응답",
+    "x": 1210,
+    "y": 240,
+    "wires": []
+  },
+  {
+    "scope": null,
+    "uncaught": false,
+    "id": "dad0000000000030",
+    "z": "dad0000000000000",
+    "type": "catch",
+    "name": "오류",
+    "x": 440,
+    "y": 680,
+    "wires": [
+      [
+        "dad0000000000031"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "dad0000000000031",
+    "z": "dad0000000000000",
+    "type": "debug",
+    "name": "상세",
+    "x": 720,
+    "y": 680,
+    "wires": []
+  }
+]

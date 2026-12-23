@@ -1,0 +1,268 @@
+[
+  {
+    "id": "a484000000000000",
+    "type": "tab",
+    "label": "VSF · OPC UA 공정 수집",
+    "disabled": false,
+    "info": "node-red-contrib-opcua 0.2.354 · 1초마다 공정 자동 조회 · flow.vsfOpcua에 최신 정상 수신값 저장"
+  },
+  {
+    "id": "a484000000000001",
+    "type": "OpcUa-Endpoint",
+    "z": "a484000000000000",
+    "name": "VSF 4840",
+    "endpoint": "opc.tcp://127.0.0.1:4840/vsf",
+    "secpol": "None",
+    "secmode": "None",
+    "none": true,
+    "login": false,
+    "usercert": false,
+    "usercertificate": "",
+    "userprivatekey": ""
+  },
+  {
+    "id": "a484000000000002",
+    "z": "a484000000000000",
+    "type": "inject",
+    "name": "1초 자동 조회",
+    "x": 130,
+    "y": 100,
+    "wires": [
+      [
+        "a484000000000003"
+      ]
+    ],
+    "props": [
+      {
+        "p": "topic",
+        "vt": "str"
+      },
+      {
+        "p": "payload"
+      }
+    ],
+    "topic": "ns=0;i=2255",
+    "payload": "",
+    "payloadType": "date",
+    "repeat": "1",
+    "once": true,
+    "onceDelay": 2,
+    "crontab": ""
+  },
+  {
+    "id": "a484000000000003",
+    "z": "a484000000000000",
+    "type": "OpcUa-Client",
+    "name": "NamespaceArray",
+    "x": 350,
+    "y": 100,
+    "wires": [
+      [
+        "a484000000000004"
+      ],
+      [],
+      []
+    ],
+    "endpoint": "a484000000000001",
+    "action": "read",
+    "time": 1,
+    "timeUnit": "s",
+    "certificate": "n",
+    "localfile": "",
+    "localkeyfile": "",
+    "securitymode": "None",
+    "securitypolicy": "None",
+    "useTransport": false,
+    "keepsessionalive": true,
+    "setstatusandtime": true,
+    "deadbandtype": "a",
+    "deadbandvalue": 1,
+    "outputs": 3
+  },
+  {
+    "id": "a484000000000004",
+    "z": "a484000000000000",
+    "type": "function",
+    "name": "VSF 주소 찾기",
+    "x": 590,
+    "y": 100,
+    "wires": [
+      [
+        "a484000000000005"
+      ]
+    ],
+    "func": "return (function discover(msg){\n  const ns=Array.isArray(msg.payload)?msg.payload.indexOf('urn:vsf:assembly'):-1\n  if(ns<1)throw Error('VSF 네임스페이스를 찾을 수 없습니다.')\n  return {topic:'ns='+ns+';s=VSF.StationIds',ns}\n})(msg,flow,node)",
+    "outputs": 1,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "a484000000000005",
+    "z": "a484000000000000",
+    "type": "OpcUa-Client",
+    "name": "배포 공정 목록",
+    "x": 810,
+    "y": 100,
+    "wires": [
+      [
+        "a484000000000006"
+      ],
+      [],
+      []
+    ],
+    "endpoint": "a484000000000001",
+    "action": "read",
+    "time": 1,
+    "timeUnit": "s",
+    "certificate": "n",
+    "localfile": "",
+    "localkeyfile": "",
+    "securitymode": "None",
+    "securitypolicy": "None",
+    "useTransport": false,
+    "keepsessionalive": true,
+    "setstatusandtime": true,
+    "deadbandtype": "a",
+    "deadbandvalue": 1,
+    "outputs": 3
+  },
+  {
+    "id": "a484000000000006",
+    "z": "a484000000000000",
+    "type": "function",
+    "name": "태그 목록 생성",
+    "x": 1030,
+    "y": 100,
+    "wires": [
+      [
+        "a484000000000007"
+      ]
+    ],
+    "func": "return (function request(msg){\n  const ids=JSON.parse(msg.payload)\n  if(!Array.isArray(ids)||ids.some(id=>typeof id!=='string'))throw Error('공정 목록 확인')\n  const fields=['Name','Online','VIN','Enabled','Interlock','Fault','SignOffReady','Transfer','I','Q']\n  const root='ns='+msg.ns+';s=VSF.'\n  const keys=['Running','Emergency','StationIds',...ids.flatMap(id=>\n    fields.map(k=>'PLC.'+encodeURIComponent(id)+'.'+k))]\n  const payload=keys.map(k=>root+k)\n  return {topic:'readmultiple',payload,ids,fields,expected:payload.slice()}\n})(msg,flow,node)",
+    "outputs": 1,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "a484000000000007",
+    "z": "a484000000000000",
+    "type": "OpcUa-Client",
+    "name": "PLC 일괄 읽기",
+    "x": 350,
+    "y": 260,
+    "wires": [
+      [],
+      [
+        "a484000000000012"
+      ],
+      [
+        "a484000000000008"
+      ]
+    ],
+    "endpoint": "a484000000000001",
+    "action": "readmultiple",
+    "time": 1,
+    "timeUnit": "s",
+    "certificate": "n",
+    "localfile": "",
+    "localkeyfile": "",
+    "securitymode": "None",
+    "securitypolicy": "None",
+    "useTransport": false,
+    "keepsessionalive": true,
+    "setstatusandtime": true,
+    "deadbandtype": "a",
+    "deadbandvalue": 1,
+    "outputs": 3
+  },
+  {
+    "id": "a484000000000008",
+    "z": "a484000000000000",
+    "type": "function",
+    "name": "공정별 상태 정리",
+    "x": 600,
+    "y": 280,
+    "wires": [
+      [
+        "a484000000000009"
+      ],
+      [
+        "a484000000000010"
+      ]
+    ],
+    "func": "return (function collect(msg,flow,node){\n  const {ids,fields,expected,topic,payload}=msg\n  if(!Array.isArray(payload)||payload.length!==expected.length||topic.length!==expected.length)\n    throw Error('OPC UA 일괄 응답 길이 확인')\n  const values=expected.map((key,i)=>{\n    const v=payload[i]\n    if(String(topic[i].nodeId)!==key||v?.value?.value==null||\n      ((v.statusCode?.value??v.statusCode?._value??v.statusCode)>>>30)!==0)\n      throw Error('OPC UA 태그 확인 · '+key)\n    return v.value.value\n  })\n  if(values[2]!==JSON.stringify(ids))throw Error('공정 배포 변경 중 · 다음 조회에서 갱신')\n  const previous=flow.get('vsfOpcua')\n  const at=new Date().toISOString()\n  const line={Running:values[0],Emergency:values[1],ids}\n  const stations=ids.map((id,i)=>({id,...Object.fromEntries(fields.map((field,j)=>\n    [field,values[3+i*fields.length+j]]))}))\n  const snapshot={at,line,stations}\n  flow.set('vsfOpcua',snapshot)\n  node.status({fill:line.Emergency?'red':line.Running?'green':'grey',shape:'dot',\n    text:stations.length+'개 공정 · '+(line.Emergency?'비상 정지':line.Running?'RUN':'STOP')})\n  const changes=[]\n  function compare(key,value,old){\n    if(JSON.stringify(value)!==JSON.stringify(old))\n      changes.push({topic:'vsf/opcua/'+key,payload:value,receivedAt:at})\n  }\n  compare('line',line,previous?.line)\n  stations.forEach((s,i)=>compare('plc/'+encodeURIComponent(s.id),s,previous?.stations?.[i]))\n  return [{topic:'vsf/opcua/snapshot',payload:snapshot},changes]\n})(msg,flow,node)",
+    "outputs": 2,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "a484000000000009",
+    "z": "a484000000000000",
+    "type": "debug",
+    "name": "전체 상태 · 필요 시 활성화",
+    "x": 910,
+    "y": 240,
+    "wires": [],
+    "active": false,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full"
+  },
+  {
+    "id": "a484000000000010",
+    "z": "a484000000000000",
+    "type": "debug",
+    "name": "라인 및 공정 변경",
+    "x": 890,
+    "y": 320,
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full"
+  },
+  {
+    "id": "a484000000000011",
+    "z": "a484000000000000",
+    "type": "catch",
+    "name": "수집 오류",
+    "x": 350,
+    "y": 420,
+    "wires": [
+      [
+        "a484000000000013"
+      ]
+    ],
+    "scope": null,
+    "uncaught": false
+  },
+  {
+    "id": "a484000000000012",
+    "z": "a484000000000000",
+    "type": "debug",
+    "name": "클라이언트 상태",
+    "x": 600,
+    "y": 190,
+    "wires": [],
+    "active": false,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full"
+  },
+  {
+    "id": "a484000000000013",
+    "z": "a484000000000000",
+    "type": "debug",
+    "name": "오류 상세",
+    "x": 600,
+    "y": 420,
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full"
+  }
+]

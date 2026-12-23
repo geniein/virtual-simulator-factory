@@ -1,0 +1,114 @@
+[
+  {
+    "id": "ab18830000000000",
+    "type": "tab",
+    "label": "VSF · MQTT 수집",
+    "disabled": false,
+    "info": "로컬 Mosquitto 1883 · JSON"
+  },
+  {
+    "id": "ab18830000000001",
+    "z": "ab18830000000000",
+    "type": "mqtt-broker",
+    "name": "VSF MQTT",
+    "broker": "127.0.0.1",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true
+  },
+  {
+    "id": "ab18830000000010",
+    "z": "ab18830000000000",
+    "type": "mqtt in",
+    "name": "라인 상태",
+    "topic": "vsf/line",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "ab18830000000001",
+    "x": 180,
+    "y": 100,
+    "wires": [
+      [
+        "dc18830000000010"
+      ]
+    ]
+  },
+  {
+    "id": "dc18830000000010",
+    "z": "ab18830000000000",
+    "type": "debug",
+    "name": "라인 상태",
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "x": 490,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "ab18830000000011",
+    "z": "ab18830000000000",
+    "type": "mqtt in",
+    "name": "공정 상태",
+    "topic": "vsf/+/+/+/+/state",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "ab18830000000001",
+    "x": 180,
+    "y": 180,
+    "wires": [
+      [
+        "dc18830000000011"
+      ]
+    ]
+  },
+  {
+    "id": "dc18830000000011",
+    "z": "ab18830000000000",
+    "type": "debug",
+    "name": "공정 상태",
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "x": 490,
+    "y": 180,
+    "wires": []
+  },
+  {
+    "id": "ab18830000000012",
+    "z": "ab18830000000000",
+    "type": "mqtt in",
+    "name": "장비 결과",
+    "topic": "vsf/+/+/+/+/result/+",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "ab18830000000001",
+    "x": 180,
+    "y": 260,
+    "wires": [
+      [
+        "dc18830000000012"
+      ]
+    ]
+  },
+  {
+    "id": "dc18830000000012",
+    "z": "ab18830000000000",
+    "type": "debug",
+    "name": "장비 결과",
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "x": 490,
+    "y": 260,
+    "wires": []
+  }
+]

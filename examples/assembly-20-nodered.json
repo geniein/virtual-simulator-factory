@@ -1,0 +1,585 @@
+{
+  "nodes": [
+    {
+      "id": "TR01",
+      "name": "01 차체 VIN 인식",
+      "x": 40,
+      "y": 40,
+      "group": "트림",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM TR01\nVAR\n  Present AT %IX0.0 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Clamp AT %QX0.0 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\n  Work : TON;\n  ReadVINDone AT %IX0.7 : BOOL;\n  ReadVIN AT %QX0.1 : BOOL;\nEND_VAR\nClamp := Present AND Enabled;\nWork(IN := Clamp, PT := T#1500ms);\nReadVIN := Clamp AND NOT ReadVINDone;\nTransfer := Work.Q AND Ready AND Enabled;\nEND_PROGRAM"
+      },
+      "devices": [
+        {
+          "kind": "barcode",
+          "port": 12011,
+          "trigger": "plc"
+        }
+      ]
+    },
+    {
+      "id": "TR02",
+      "name": "02 도어 탈거",
+      "x": 280,
+      "y": 40,
+      "group": "트림",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM TR02\nVAR\n  Present AT %IX0.0 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Clamp AT %QX0.0 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\n  Work : TON;\n  ReadVINDone AT %IX0.7 : BOOL;\n  ReadVIN AT %QX0.1 : BOOL;\nEND_VAR\nClamp := Present AND Enabled;\nWork(IN := Clamp, PT := T#2200ms);\nReadVIN := Clamp AND NOT ReadVINDone;\nTransfer := Work.Q AND Ready AND Enabled;\nEND_PROGRAM"
+      },
+      "devices": [
+        {
+          "kind": "barcode",
+          "port": 12021,
+          "trigger": "plc"
+        }
+      ]
+    },
+    {
+      "id": "TR03",
+      "name": "03 메인 하네스",
+      "x": 520,
+      "y": 40,
+      "group": "트림",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM TR03\nVAR\n  Present AT %IX0.0 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Clamp AT %QX0.0 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\n  Work : TON;\n  ReadVINDone AT %IX0.7 : BOOL;\n  ReadVIN AT %QX0.1 : BOOL;\n  InspectDone AT %IX1.1 : BOOL;\n  Inspect AT %QX0.3 : BOOL;\nEND_VAR\nClamp := Present AND Enabled;\nWork(IN := Clamp, PT := T#2600ms);\nReadVIN := Clamp AND NOT ReadVINDone;\nInspect := Clamp AND ReadVINDone AND NOT InspectDone;\nTransfer := Work.Q AND Ready AND Enabled;\nEND_PROGRAM"
+      },
+      "devices": [
+        {
+          "kind": "barcode",
+          "port": 12031,
+          "trigger": "plc"
+        },
+        {
+          "kind": "vision",
+          "port": 12033,
+          "trigger": "plc"
+        }
+      ]
+    },
+    {
+      "id": "TR04",
+      "name": "04 헤드라이닝",
+      "x": 760,
+      "y": 40,
+      "group": "트림",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM TR04\nVAR\n  Present AT %IX0.0 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Clamp AT %QX0.0 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\n  Work : TON;\n  InspectDone AT %IX1.1 : BOOL;\n  Inspect AT %QX0.3 : BOOL;\nEND_VAR\nClamp := Present AND Enabled;\nWork(IN := Clamp, PT := T#2000ms);\nInspect := Clamp AND NOT InspectDone;\nTransfer := Work.Q AND Ready AND Enabled;\nEND_PROGRAM"
+      },
+      "devices": [
+        {
+          "kind": "vision",
+          "port": 12043,
+          "trigger": "plc"
+        }
+      ]
+    },
+    {
+      "id": "TR05",
+      "name": "05 칵핏 장착",
+      "x": 1000,
+      "y": 40,
+      "group": "트림",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM TR05\nVAR\n  Present AT %IX0.0 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Clamp AT %QX0.0 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\n  Work : TON;\n  ReadVINDone AT %IX0.7 : BOOL;\n  ReadVIN AT %QX0.1 : BOOL;\n  TightenDone AT %IX1.0 : BOOL;\n  Tighten AT %QX0.2 : BOOL;\nEND_VAR\nClamp := Present AND Enabled;\nWork(IN := Clamp, PT := T#3800ms);\nReadVIN := Clamp AND NOT ReadVINDone;\nTighten := Clamp AND ReadVINDone AND NOT TightenDone;\nTransfer := Work.Q AND Ready AND Enabled;\nEND_PROGRAM"
+      },
+      "devices": [
+        {
+          "kind": "barcode",
+          "port": 12051,
+          "trigger": "plc"
+        },
+        {
+          "kind": "tightening",
+          "port": 12052,
+          "trigger": "plc",
+          "recipe": {
+            "torque": 22,
+            "count": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "TR06",
+      "name": "06 유리 접착",
+      "x": 1240,
+      "y": 40,
+      "group": "트림",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM TR06\nVAR\n  Present AT %IX0.0 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Clamp AT %QX0.0 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\n  Work : TON;\n  InspectDone AT %IX1.1 : BOOL;\n  Inspect AT %QX0.3 : BOOL;\nEND_VAR\nClamp := Present AND Enabled;\nWork(IN := Clamp, PT := T#2900ms);\nInspect := Clamp AND NOT InspectDone;\nTransfer := Work.Q AND Ready AND Enabled;\nEND_PROGRAM"
+      },
+      "devices": [
+        {
+          "kind": "vision",
+          "port": 12063,
+          "trigger": "plc"
+        }
+      ]
+    },
+    {
+      "id": "TR07",
+      "name": "07 내장 검사",
+      "x": 1480,
+      "y": 40,
+      "group": "트림",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM TR07\nVAR\n  Present AT %IX0.0 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Clamp AT %QX0.0 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\n  Work : TON;\n  InspectDone AT %IX1.1 : BOOL;\n  Inspect AT %QX0.3 : BOOL;\nEND_VAR\nClamp := Present AND Enabled;\nWork(IN := Clamp, PT := T#2000ms);\nInspect := Clamp AND NOT InspectDone;\nTransfer := Work.Q AND Ready AND Enabled;\nEND_PROGRAM"
+      },
+      "devices": [
+        {
+          "kind": "vision",
+          "port": 12073,
+          "trigger": "plc"
+        }
+      ]
+    },
+    {
+      "id": "CH01",
+      "name": "08 서브프레임",
+      "x": 160,
+      "y": 350,
+      "group": "샤시",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM CH01\nVAR\n  Present AT %IX0.0 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Clamp AT %QX0.0 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\n  Work : TON;\n  ReadVINDone AT %IX0.7 : BOOL;\n  ReadVIN AT %QX0.1 : BOOL;\n  TightenDone AT %IX1.0 : BOOL;\n  Tighten AT %QX0.2 : BOOL;\nEND_VAR\nClamp := Present AND Enabled;\nWork(IN := Clamp, PT := T#2800ms);\nReadVIN := Clamp AND NOT ReadVINDone;\nTighten := Clamp AND ReadVINDone AND NOT TightenDone;\nTransfer := Work.Q AND Ready AND Enabled;\nEND_PROGRAM"
+      },
+      "devices": [
+        {
+          "kind": "barcode",
+          "port": 12081,
+          "trigger": "plc"
+        },
+        {
+          "kind": "tightening",
+          "port": 12082,
+          "trigger": "plc"
+        }
+      ]
+    },
+    {
+      "id": "CH02",
+      "name": "09 브레이크 배관",
+      "x": 400,
+      "y": 350,
+      "group": "샤시",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM CH02\nVAR\n  Present AT %IX0.0 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Clamp AT %QX0.0 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\n  Work : TON;\n  InspectDone AT %IX1.1 : BOOL;\n  Inspect AT %QX0.3 : BOOL;\nEND_VAR\nClamp := Present AND Enabled;\nWork(IN := Clamp, PT := T#2200ms);\nInspect := Clamp AND NOT InspectDone;\nTransfer := Work.Q AND Ready AND Enabled;\nEND_PROGRAM"
+      },
+      "devices": [
+        {
+          "kind": "vision",
+          "port": 12093,
+          "trigger": "plc"
+        }
+      ]
+    },
+    {
+      "id": "CH03",
+      "name": "10 구동계 식별",
+      "x": 640,
+      "y": 350,
+      "group": "샤시",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM CH03\nVAR\n  Present AT %IX0.0 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Clamp AT %QX0.0 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\n  Work : TON;\n  ReadVINDone AT %IX0.7 : BOOL;\n  ReadVIN AT %QX0.1 : BOOL;\nEND_VAR\nClamp := Present AND Enabled;\nWork(IN := Clamp, PT := T#1700ms);\nReadVIN := Clamp AND NOT ReadVINDone;\nTransfer := Work.Q AND Ready AND Enabled;\nEND_PROGRAM"
+      },
+      "devices": [
+        {
+          "kind": "barcode",
+          "port": 12101,
+          "trigger": "plc"
+        }
+      ]
+    },
+    {
+      "id": "CH04",
+      "name": "11 차체 결합",
+      "x": 880,
+      "y": 350,
+      "group": "샤시",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM CH04\nVAR\n  Present AT %IX0.0 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Clamp AT %QX0.0 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\n  Work : TON;\n  ReadVINDone AT %IX0.7 : BOOL;\n  ReadVIN AT %QX0.1 : BOOL;\n  TightenDone AT %IX1.0 : BOOL;\n  Tighten AT %QX0.2 : BOOL;\n  InspectDone AT %IX1.1 : BOOL;\n  Inspect AT %QX0.3 : BOOL;\nEND_VAR\nClamp := Present AND Enabled;\nWork(IN := Clamp, PT := T#4500ms);\nReadVIN := Clamp AND NOT ReadVINDone;\nTighten := Clamp AND ReadVINDone AND NOT TightenDone;\nInspect := Clamp AND ReadVINDone AND TightenDone AND NOT InspectDone;\nTransfer := Work.Q AND Ready AND Enabled;\nEND_PROGRAM"
+      },
+      "devices": [
+        {
+          "kind": "barcode",
+          "port": 12111,
+          "trigger": "plc"
+        },
+        {
+          "kind": "tightening",
+          "port": 12112,
+          "trigger": "plc",
+          "recipe": {
+            "torque": 54,
+            "count": 6
+          }
+        },
+        {
+          "kind": "vision",
+          "port": 12113,
+          "trigger": "plc"
+        }
+      ]
+    },
+    {
+      "id": "CH05",
+      "name": "12 하체 체결",
+      "x": 1120,
+      "y": 350,
+      "group": "샤시",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM CH05\nVAR\n  Present AT %IX0.0 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Clamp AT %QX0.0 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\n  Work : TON;\n  TightenDone AT %IX1.0 : BOOL;\n  Tighten AT %QX0.2 : BOOL;\nEND_VAR\nClamp := Present AND Enabled;\nWork(IN := Clamp, PT := T#3200ms);\nTighten := Clamp AND NOT TightenDone;\nTransfer := Work.Q AND Ready AND Enabled;\nEND_PROGRAM"
+      },
+      "devices": [
+        {
+          "kind": "tightening",
+          "port": 12122,
+          "trigger": "plc"
+        }
+      ]
+    },
+    {
+      "id": "CH06",
+      "name": "13 휠 장착",
+      "x": 1360,
+      "y": 350,
+      "group": "샤시",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM CH06\nVAR\n  Present AT %IX0.0 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Clamp AT %QX0.0 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\n  Work : TON;\n  ReadVINDone AT %IX0.7 : BOOL;\n  ReadVIN AT %QX0.1 : BOOL;\n  TightenDone AT %IX1.0 : BOOL;\n  Tighten AT %QX0.2 : BOOL;\nEND_VAR\nClamp := Present AND Enabled;\nWork(IN := Clamp, PT := T#3400ms);\nReadVIN := Clamp AND NOT ReadVINDone;\nTighten := Clamp AND ReadVINDone AND NOT TightenDone;\nTransfer := Work.Q AND Ready AND Enabled;\nEND_PROGRAM"
+      },
+      "devices": [
+        {
+          "kind": "barcode",
+          "port": 12131,
+          "trigger": "plc"
+        },
+        {
+          "kind": "tightening",
+          "port": 12132,
+          "trigger": "plc",
+          "recipe": {
+            "torque": 80,
+            "count": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "FN01",
+      "name": "14 시트 장착",
+      "x": 40,
+      "y": 660,
+      "group": "파이널",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM FN01\nVAR\n  Present AT %IX0.0 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Clamp AT %QX0.0 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\n  Work : TON;\n  ReadVINDone AT %IX0.7 : BOOL;\n  ReadVIN AT %QX0.1 : BOOL;\n  TightenDone AT %IX1.0 : BOOL;\n  Tighten AT %QX0.2 : BOOL;\nEND_VAR\nClamp := Present AND Enabled;\nWork(IN := Clamp, PT := T#3000ms);\nReadVIN := Clamp AND NOT ReadVINDone;\nTighten := Clamp AND ReadVINDone AND NOT TightenDone;\nTransfer := Work.Q AND Ready AND Enabled;\nEND_PROGRAM"
+      },
+      "devices": [
+        {
+          "kind": "barcode",
+          "port": 12141,
+          "trigger": "plc"
+        },
+        {
+          "kind": "tightening",
+          "port": 12142,
+          "trigger": "plc"
+        }
+      ]
+    },
+    {
+      "id": "FN02",
+      "name": "15 도어 재장착",
+      "x": 280,
+      "y": 660,
+      "group": "파이널",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM FN02\nVAR\n  Present AT %IX0.0 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Clamp AT %QX0.0 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\n  Work : TON;\n  ReadVINDone AT %IX0.7 : BOOL;\n  ReadVIN AT %QX0.1 : BOOL;\n  TightenDone AT %IX1.0 : BOOL;\n  Tighten AT %QX0.2 : BOOL;\nEND_VAR\nClamp := Present AND Enabled;\nWork(IN := Clamp, PT := T#3200ms);\nReadVIN := Clamp AND NOT ReadVINDone;\nTighten := Clamp AND ReadVINDone AND NOT TightenDone;\nTransfer := Work.Q AND Ready AND Enabled;\nEND_PROGRAM"
+      },
+      "devices": [
+        {
+          "kind": "barcode",
+          "port": 12151,
+          "trigger": "plc"
+        },
+        {
+          "kind": "tightening",
+          "port": 12152,
+          "trigger": "plc"
+        }
+      ]
+    },
+    {
+      "id": "FN03",
+      "name": "16 유체 주입",
+      "x": 520,
+      "y": 660,
+      "group": "파이널",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM FN03\nVAR\n  Present AT %IX0.0 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Clamp AT %QX0.0 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\n  Work : TON;\n  ReadVINDone AT %IX0.7 : BOOL;\n  ReadVIN AT %QX0.1 : BOOL;\nEND_VAR\nClamp := Present AND Enabled;\nWork(IN := Clamp, PT := T#2700ms);\nReadVIN := Clamp AND NOT ReadVINDone;\nTransfer := Work.Q AND Ready AND Enabled;\nEND_PROGRAM"
+      },
+      "devices": [
+        {
+          "kind": "barcode",
+          "port": 12161,
+          "trigger": "plc"
+        }
+      ]
+    },
+    {
+      "id": "FN04",
+      "name": "17 전장 확인",
+      "x": 760,
+      "y": 660,
+      "group": "파이널",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM FN04\nVAR\n  Present AT %IX0.0 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Clamp AT %QX0.0 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\n  Work : TON;\n  InspectDone AT %IX1.1 : BOOL;\n  Inspect AT %QX0.3 : BOOL;\nEND_VAR\nClamp := Present AND Enabled;\nWork(IN := Clamp, PT := T#2200ms);\nInspect := Clamp AND NOT InspectDone;\nTransfer := Work.Q AND Ready AND Enabled;\nEND_PROGRAM"
+      },
+      "devices": [
+        {
+          "kind": "vision",
+          "port": 12173,
+          "trigger": "plc"
+        }
+      ]
+    },
+    {
+      "id": "FN05",
+      "name": "18 외관 검사",
+      "x": 1000,
+      "y": 660,
+      "group": "파이널",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM FN05\nVAR\n  Present AT %IX0.0 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Clamp AT %QX0.0 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\n  Work : TON;\n  InspectDone AT %IX1.1 : BOOL;\n  Inspect AT %QX0.3 : BOOL;\nEND_VAR\nClamp := Present AND Enabled;\nWork(IN := Clamp, PT := T#3000ms);\nInspect := Clamp AND NOT InspectDone;\nTransfer := Work.Q AND Ready AND Enabled;\nEND_PROGRAM"
+      },
+      "devices": [
+        {
+          "kind": "vision",
+          "port": 12183,
+          "trigger": "plc",
+          "recipe": {
+            "vision": "OPTION",
+            "threshold": 95
+          }
+        }
+      ]
+    },
+    {
+      "id": "FN06",
+      "name": "19 종합품질검사",
+      "x": 1240,
+      "y": 660,
+      "group": "파이널",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM FN06\nVAR\n  Present AT %IX0.0 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Clamp AT %QX0.0 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\n  Work : TON;\n  ReadVINDone AT %IX0.7 : BOOL;\n  ReadVIN AT %QX0.1 : BOOL;\n  InspectDone AT %IX1.1 : BOOL;\n  Inspect AT %QX0.3 : BOOL;\nEND_VAR\nClamp := Present AND Enabled;\nWork(IN := Clamp, PT := T#2200ms);\nReadVIN := Clamp AND NOT ReadVINDone;\nInspect := Clamp AND ReadVINDone AND NOT InspectDone;\nTransfer := Work.Q AND Ready AND Enabled;\nEND_PROGRAM"
+      },
+      "devices": [
+        {
+          "kind": "barcode",
+          "port": 12191,
+          "trigger": "plc"
+        },
+        {
+          "kind": "vision",
+          "port": 12193,
+          "trigger": "plc"
+        }
+      ],
+      "qualityGate": true
+    },
+    {
+      "id": "FN07",
+      "name": "20 SIGN OFF",
+      "x": 1740,
+      "y": 660,
+      "group": "파이널",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM FN07\nVAR\n  Present AT %IX0.0 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Clamp AT %QX0.0 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\n  Work : TON;\nEND_VAR\nClamp := Present AND Enabled;\nWork(IN := Clamp, PT := T#1500ms);\nTransfer := Work.Q AND Ready AND Enabled;\nEND_PROGRAM"
+      },
+      "devices": []
+    },
+    {
+      "id": "Repair",
+      "name": "REPAIR 수리",
+      "x": 1510,
+      "y": 840,
+      "group": "파이널",
+      "input": 0,
+      "output": 4,
+      "program": {
+        "format": "st",
+        "source": "PROGRAM Repair\nVAR\n  Present AT %IX0.0 : BOOL;\n  Ready AT %IX0.5 : BOOL;\n  Enabled AT %IX0.6 : BOOL;\n  Clamp AT %QX0.0 : BOOL;\n  Transfer AT %QX0.4 : BOOL;\n  Work : TON;\nEND_VAR\nClamp := Present AND Enabled;\nWork(IN := Clamp, PT := T#3s);\nTransfer := Work.Q AND Ready AND Enabled;\nEND_PROGRAM"
+      },
+      "devices": []
+    }
+  ],
+  "edges": [
+    {
+      "from": "TR01",
+      "to": "TR02"
+    },
+    {
+      "from": "TR02",
+      "to": "TR03"
+    },
+    {
+      "from": "TR03",
+      "to": "TR04"
+    },
+    {
+      "from": "TR04",
+      "to": "TR05",
+      "transport": {
+        "type": "buffer",
+        "capacity": 2
+      }
+    },
+    {
+      "from": "TR05",
+      "to": "TR06"
+    },
+    {
+      "from": "TR06",
+      "to": "TR07"
+    },
+    {
+      "from": "TR07",
+      "to": "CH01",
+      "transport": {
+        "type": "conveyor",
+        "capacity": 3,
+        "length": 12,
+        "speed": 2
+      }
+    },
+    {
+      "from": "CH01",
+      "to": "CH02"
+    },
+    {
+      "from": "CH02",
+      "to": "CH03"
+    },
+    {
+      "from": "CH03",
+      "to": "CH04",
+      "transport": {
+        "type": "buffer",
+        "capacity": 2
+      }
+    },
+    {
+      "from": "CH04",
+      "to": "CH05"
+    },
+    {
+      "from": "CH05",
+      "to": "CH06"
+    },
+    {
+      "from": "CH06",
+      "to": "FN01",
+      "transport": {
+        "type": "conveyor",
+        "capacity": 3,
+        "length": 12,
+        "speed": 2
+      }
+    },
+    {
+      "from": "FN01",
+      "to": "FN02"
+    },
+    {
+      "from": "FN02",
+      "to": "FN03"
+    },
+    {
+      "from": "FN03",
+      "to": "FN04"
+    },
+    {
+      "from": "FN04",
+      "to": "FN05",
+      "transport": {
+        "type": "buffer",
+        "capacity": 2
+      }
+    },
+    {
+      "from": "FN05",
+      "to": "FN06"
+    },
+    {
+      "from": "FN06",
+      "to": "FN07"
+    },
+    {
+      "from": "FN06",
+      "to": "Repair",
+      "rework": true
+    },
+    {
+      "from": "Repair",
+      "to": "FN07"
+    }
+  ]
+}

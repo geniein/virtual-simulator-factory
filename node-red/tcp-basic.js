@@ -8,7 +8,7 @@ function add(id,type,name,x,y,wires,props){
 }
 function peer(msg,context,node){
   const session=msg._session || msg.status?._session
-  const op=kind==='TR-01'
+  const op=kind==='OP'
   const send=payload=>({_session:context.get('socket'),payload:Buffer.from(payload,'ascii')})
   if(msg.status){
     context.set('partial','')
@@ -60,12 +60,12 @@ function peer(msg,context,node){
   }catch(e){context.set('partial','');node.error(e.message)}
   return [replies,results]
 }
-for(const [i,kind] of ['TR-01','HR','VS'].entries()){
+for(const [i,kind] of ['OP','HR','VS'].entries()){
   const port=[4545,9101,9102][i], y=120+i*210
   const [input,status,inject,fn,out,debug]=Array.from({length:6},(_,j)=>'b5f00000000000'+i+j)
   add(input,'tcp in',kind+' TCP '+port,160,y,[[fn]],{server:'client',host:'127.0.0.1',port:String(port),datamode:'stream',datatype:'buffer',newline:'',topic:'',base64:false,trim:false,tls:''})
   add(status,'status',kind+' 연결 상태',160,y-55,[[fn]],{scope:[input]})
-  add(inject,'inject',['Keep Alive · 8초','바코드 스캔','비전 검사'][i],160,y+55,[[fn]],{props:[{p:'payload'}],payload:'',payloadType:'date',repeat:i?'':'8',once:false,crontab:''})
+  add(inject,'inject',['Keep Alive · 8초','최근 바코드','최근 비전'][i],160,y+55,[[fn]],{props:[{p:'payload'}],payload:'',payloadType:'date',repeat:i?'':'8',once:false,crontab:''})
   const func='const kind='+JSON.stringify(kind)+';\n'+(i?'':('const widths='+JSON.stringify(widths)+',pad=(n,w)=>String(n).padStart(w,"0");\n'+frame+'\n'+parse+'\n'))+'return ('+peer+')(msg,context,node)'
   add(fn,'function',['Open Protocol Rev 1','HR · CR 구분','VS · CR 구분'][i],465,y,[[out],[debug]],{func,outputs:2,libs:[],initialize:'',finalize:''})
   add(out,'tcp out',kind+' TCP 응답',755,y-28,[],{beserver:'reply',host:'',port:'',base64:false,end:false,tls:''})

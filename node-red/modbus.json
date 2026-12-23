@@ -48,7 +48,7 @@
     "emptyMsgOnFail": false,
     "keepMsgProperties": false,
     "adr": "0",
-    "quantity": "90",
+    "quantity": "120",
     "rate": "1",
     "rateUnit": "s",
     "delayOnStart": true,
@@ -68,146 +68,17 @@
         "d5f0000000000004"
       ]
     ],
-    "func": "return (function unpack(msg,ids){\n  const words=msg.payload\n  if(!Array.isArray(words)||words.length!==6*ids.length)throw Error('PLC register count')\n  msg.topic='vsf/plc'\n  msg.payload=ids.map((station,i)=>{\n    const [online,occupied,done,result,torque,angle]=words.slice(i*6,i*6+6)\n    return {station,online:!!online,occupied:!!occupied,done:!!done,\n      last:result?{result:result===1?'OK':'NOK',torque:torque/100,angle}:null}\n  })\n  return msg\n})(msg,[\"TR-01\",\"TR-02\",\"TR-03\",\"TR-04\",\"TR-05\",\"CH-01\",\"CH-02\",\"CH-03\",\"CH-04\",\"CH-05\",\"FN-01\",\"FN-02\",\"FN-03\",\"FN-04\",\"FN-05\"])",
+    "func": "return (function unpack(msg,ids){\n  const words=msg.payload\n  if(!Array.isArray(words)||words.length!==6*ids.length)throw Error('PLC register count')\n  msg.topic='vsf/plc'\n  msg.payload=ids.map((station,i)=>{\n    const [online,occupied,done,result,torque,angle]=words.slice(i*6,i*6+6)\n    return {station,online:!!online,occupied:!!occupied,done:!!done,\n      last:result?{result:result===1?'OK':'NOK',torque:torque/100,angle}:null}\n  })\n  return msg\n})(msg,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20])",
     "outputs": 1,
     "libs": []
   },
   {
     "id": "d5f0000000000004",
     "type": "debug",
-    "name": "15공정 상태",
+    "name": "배포 순서 1~20",
     "z": "d5f0000000000000",
     "x": 720,
     "y": 100,
-    "wires": [],
-    "active": true,
-    "tosidebar": true,
-    "complete": "payload",
-    "targetType": "msg"
-  },
-  {
-    "id": "d5f0000000000005",
-    "type": "inject",
-    "name": "TR-01 다음 OK",
-    "z": "d5f0000000000000",
-    "x": 170,
-    "y": 220,
-    "wires": [
-      [
-        "d5f0000000000009"
-      ]
-    ],
-    "props": [
-      {
-        "p": "payload"
-      }
-    ],
-    "payload": "1",
-    "payloadType": "num",
-    "once": false,
-    "repeat": "",
-    "crontab": ""
-  },
-  {
-    "id": "d5f0000000000006",
-    "type": "inject",
-    "name": "TR-01 다음 NOK",
-    "z": "d5f0000000000000",
-    "x": 170,
-    "y": 280,
-    "wires": [
-      [
-        "d5f0000000000009"
-      ]
-    ],
-    "props": [
-      {
-        "p": "payload"
-      }
-    ],
-    "payload": "2",
-    "payloadType": "num",
-    "once": false,
-    "repeat": "",
-    "crontab": ""
-  },
-  {
-    "id": "d5f0000000000007",
-    "type": "inject",
-    "name": "바코드 스캔",
-    "z": "d5f0000000000000",
-    "x": 170,
-    "y": 340,
-    "wires": [
-      [
-        "d5f0000000000009"
-      ]
-    ],
-    "props": [
-      {
-        "p": "payload"
-      }
-    ],
-    "payload": "3",
-    "payloadType": "num",
-    "once": false,
-    "repeat": "",
-    "crontab": ""
-  },
-  {
-    "id": "d5f0000000000008",
-    "type": "inject",
-    "name": "비전 검사",
-    "z": "d5f0000000000000",
-    "x": 170,
-    "y": 400,
-    "wires": [
-      [
-        "d5f0000000000009"
-      ]
-    ],
-    "props": [
-      {
-        "p": "payload"
-      }
-    ],
-    "payload": "4",
-    "payloadType": "num",
-    "once": false,
-    "repeat": "",
-    "crontab": ""
-  },
-  {
-    "id": "d5f0000000000009",
-    "type": "modbus-write",
-    "name": "FC06 · 모의 요청",
-    "z": "d5f0000000000000",
-    "x": 440,
-    "y": 310,
-    "wires": [
-      [
-        "d5f0000000000010"
-      ],
-      []
-    ],
-    "unitid": "1",
-    "server": "d5f0000000000001",
-    "dataType": "HoldingRegister",
-    "showStatusActivities": true,
-    "showErrors": true,
-    "showWarnings": true,
-    "emptyMsgOnFail": false,
-    "keepMsgProperties": false,
-    "adr": "100",
-    "quantity": "1"
-  },
-  {
-    "id": "d5f0000000000010",
-    "type": "debug",
-    "name": "쓰기 응답",
-    "z": "d5f0000000000000",
-    "x": 720,
-    "y": 310,
     "wires": [],
     "active": true,
     "tosidebar": true,

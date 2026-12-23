@@ -1,0 +1,2316 @@
+[
+  {
+    "id": "a520000000000000",
+    "type": "tab",
+    "label": "VSF · 의장 20공정 수집",
+    "disabled": false,
+    "info": "Open Protocol 0061 / TCP CR / Modbus FC03. 공정 출력 1은 전체, 출력 2는 상태 변경과 장비 결과. flow.assembly_TR01 등으로 최근값 조회."
+  },
+  {
+    "id": "a520000000000001",
+    "type": "modbus-client",
+    "z": "a520000000000000",
+    "name": "VSF · PLC 1502",
+    "clienttype": "tcp",
+    "tcpHost": "127.0.0.1",
+    "tcpPort": "1502",
+    "tcpType": "DEFAULT",
+    "unit_id": "1",
+    "bufferCommands": true,
+    "commandDelay": "1",
+    "clientTimeout": "1000",
+    "reconnectOnTimeout": true,
+    "reconnectTimeout": "2000",
+    "parallelUnitIdsAllowed": false,
+    "stateLogEnabled": false,
+    "queueLogEnabled": false,
+    "failureLogEnabled": true
+  },
+  {
+    "scope": null,
+    "uncaught": false,
+    "id": "a520000000000002",
+    "z": "a520000000000000",
+    "type": "catch",
+    "name": "수집 오류",
+    "x": 180,
+    "y": 60,
+    "wires": [
+      [
+        "a520000000000003"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "a520000000000003",
+    "z": "a520000000000000",
+    "type": "debug",
+    "name": "연결 및 파싱 오류",
+    "x": 530,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "mode": "link",
+    "links": [],
+    "id": "a520000000000004",
+    "z": "a520000000000000",
+    "type": "link out",
+    "name": "전체 공정 · 실시간 출력",
+    "x": 1440,
+    "y": 80,
+    "wires": []
+  },
+  {
+    "id": "a520000000001000",
+    "type": "modbus-read",
+    "name": "FC03 · 1000",
+    "z": "a520000000000000",
+    "x": 150,
+    "y": 160,
+    "wires": [
+      [
+        "a520000000001001"
+      ],
+      []
+    ],
+    "unitid": "1",
+    "server": "a520000000000001",
+    "dataType": "HoldingRegister",
+    "showStatusActivities": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": false,
+    "adr": "1000",
+    "quantity": "120",
+    "rate": "1",
+    "rateUnit": "s",
+    "delayOnStart": true,
+    "startDelayTime": "1",
+    "useIOFile": false,
+    "useIOForPayload": false
+  },
+  {
+    "func": "return (function decodePLC(msg,rows){\n  const data=msg.payload\n  if(!Array.isArray(data)||data.length!==rows.length*24)throw Error('FC03 응답 길이 확인')\n  return rows.map((row,i)=>{\n    const w=data.slice(i*24,i*24+24)\n    const flag=b=>!!(w[0]&(1<<b))\n    if(row.ports.some((p,j)=>p!==w[4+j]))throw Error(row.name+' 장비 포트 불일치 · 플로우 재생성 필요')\n    const vin=w.slice(11).map(n=>String.fromCharCode(n>>8,n&255)).join('').replace(/\\0+$/,'')\n    return {kind:'plc',payload:{vin:vin||null,online:flag(0),occupied:flag(1),running:flag(2),\n      enabled:flag(3),fault:flag(4),interlock:flag(5),signOffReady:flag(6),repair:flag(7),\n      checking:flag(8),qualityGate:flag(9),emergency:flag(10),deviceBusy:flag(11),\n      barcodeReady:flag(13),visionReady:flag(14),inputs:w[1],outputs:w[2],transfer:flag(12),transferIndex:w[10],defects:w[3],\n      pid:w[7]*65536+w[8],version:w[9]}}\n  })\n})(msg,[{\"code\":\"TR01\",\"name\":\"01 차체 VIN 인식\",\"group\":\"트림\",\"ports\":[12011,0,0]},{\"code\":\"TR02\",\"name\":\"02 도어 탈거\",\"group\":\"트림\",\"ports\":[12021,0,0]},{\"code\":\"TR03\",\"name\":\"03 메인 하네스\",\"group\":\"트림\",\"ports\":[12031,0,12033]},{\"code\":\"TR04\",\"name\":\"04 헤드라이닝\",\"group\":\"트림\",\"ports\":[0,0,12043]},{\"code\":\"TR05\",\"name\":\"05 칵핏 장착\",\"group\":\"트림\",\"ports\":[12051,12052,0]}])",
+    "outputs": 5,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000001001",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "PLC 1~5",
+    "x": 390,
+    "y": 160,
+    "wires": [
+      [
+        "a520000000001080"
+      ],
+      [
+        "a520000000001180"
+      ],
+      [
+        "a520000000001280"
+      ],
+      [
+        "a520000000001380"
+      ],
+      [
+        "a520000000001480"
+      ]
+    ]
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12011",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "a520000000001011",
+    "z": "a520000000000000",
+    "type": "tcp in",
+    "name": "TR01 · 12011",
+    "x": 660,
+    "y": 160,
+    "wires": [
+      [
+        "a520000000001012"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"barcode\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000001012",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "바코드",
+    "x": 900,
+    "y": 160,
+    "wires": [
+      [
+        "a520000000001080"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"TR01\",\"name\":\"01 차체 VIN 인식\",\"group\":\"트림\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000001080",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "01 차체 VIN 인식",
+    "x": 1160,
+    "y": 160,
+    "wires": [
+      [
+        "a520000000000004"
+      ],
+      [
+        "a520000000001081"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "a520000000001081",
+    "z": "a520000000000000",
+    "type": "debug",
+    "name": "TR01 · 변경 / 검사",
+    "x": 1440,
+    "y": 160,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12021",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "a520000000001111",
+    "z": "a520000000000000",
+    "type": "tcp in",
+    "name": "TR02 · 12021",
+    "x": 660,
+    "y": 268,
+    "wires": [
+      [
+        "a520000000001112"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"barcode\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000001112",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "바코드",
+    "x": 900,
+    "y": 268,
+    "wires": [
+      [
+        "a520000000001180"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"TR02\",\"name\":\"02 도어 탈거\",\"group\":\"트림\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000001180",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "02 도어 탈거",
+    "x": 1160,
+    "y": 268,
+    "wires": [
+      [
+        "a520000000000004"
+      ],
+      [
+        "a520000000001181"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "a520000000001181",
+    "z": "a520000000000000",
+    "type": "debug",
+    "name": "TR02 · 변경 / 검사",
+    "x": 1440,
+    "y": 268,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12031",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "a520000000001211",
+    "z": "a520000000000000",
+    "type": "tcp in",
+    "name": "TR03 · 12031",
+    "x": 660,
+    "y": 376,
+    "wires": [
+      [
+        "a520000000001212"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"barcode\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000001212",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "바코드",
+    "x": 900,
+    "y": 376,
+    "wires": [
+      [
+        "a520000000001280"
+      ]
+    ]
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12033",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "a520000000001214",
+    "z": "a520000000000000",
+    "type": "tcp in",
+    "name": "TR03 · 12033",
+    "x": 660,
+    "y": 432,
+    "wires": [
+      [
+        "a520000000001215"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"vision\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000001215",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "비전",
+    "x": 900,
+    "y": 432,
+    "wires": [
+      [
+        "a520000000001280"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"TR03\",\"name\":\"03 메인 하네스\",\"group\":\"트림\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000001280",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "03 메인 하네스",
+    "x": 1160,
+    "y": 404,
+    "wires": [
+      [
+        "a520000000000004"
+      ],
+      [
+        "a520000000001281"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "a520000000001281",
+    "z": "a520000000000000",
+    "type": "debug",
+    "name": "TR03 · 변경 / 검사",
+    "x": 1440,
+    "y": 404,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12043",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "a520000000001311",
+    "z": "a520000000000000",
+    "type": "tcp in",
+    "name": "TR04 · 12043",
+    "x": 660,
+    "y": 540,
+    "wires": [
+      [
+        "a520000000001312"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"vision\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000001312",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "비전",
+    "x": 900,
+    "y": 540,
+    "wires": [
+      [
+        "a520000000001380"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"TR04\",\"name\":\"04 헤드라이닝\",\"group\":\"트림\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000001380",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "04 헤드라이닝",
+    "x": 1160,
+    "y": 540,
+    "wires": [
+      [
+        "a520000000000004"
+      ],
+      [
+        "a520000000001381"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "a520000000001381",
+    "z": "a520000000000000",
+    "type": "debug",
+    "name": "TR04 · 변경 / 검사",
+    "x": 1440,
+    "y": 540,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12051",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "a520000000001411",
+    "z": "a520000000000000",
+    "type": "tcp in",
+    "name": "TR05 · 12051",
+    "x": 660,
+    "y": 648,
+    "wires": [
+      [
+        "a520000000001412"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"barcode\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000001412",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "바코드",
+    "x": 900,
+    "y": 648,
+    "wires": [
+      [
+        "a520000000001480"
+      ]
+    ]
+  },
+  {
+    "id": "a520000000001413",
+    "type": "op config",
+    "z": "a520000000000000",
+    "name": "TR05 · 12052",
+    "controllerIP": "127.0.0.1",
+    "controllerPort": "12052",
+    "keepAlive": 8000,
+    "timeout": 3000,
+    "retries": 2,
+    "rawData": true,
+    "generic": false,
+    "linkLayer": "false",
+    "disablemidparsing": ""
+  },
+  {
+    "id": "a520000000001414",
+    "type": "op node",
+    "z": "a520000000000000",
+    "config": "a520000000001413",
+    "name": "TR05 · 0061",
+    "midGroup": "61",
+    "revision": "1",
+    "autoSubscribe": true,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 2,
+    "x": 660,
+    "y": 704,
+    "wires": [
+      [],
+      [
+        "a520000000001415"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeTool(msg){\n  const p=msg.payload\n  if(!p||p.torque==null||p.angle==null)throw Error('MID 0061 토크 또는 각도 누락')\n  return {kind:'tightening',payload:{...p,mid:61,vin:String(p.numberVIN??p.vin??'').trim(),\n    torque:Number(p.torque),angle:Number(p.angle),ok:['1','true','ok'].includes(String(p.tighteningStatus).trim().toLowerCase())}}\n})(msg)",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000001415",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "토크 · 각도",
+    "x": 900,
+    "y": 704,
+    "wires": [
+      [
+        "a520000000001480"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"TR05\",\"name\":\"05 칵핏 장착\",\"group\":\"트림\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000001480",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "05 칵핏 장착",
+    "x": 1160,
+    "y": 676,
+    "wires": [
+      [
+        "a520000000000004"
+      ],
+      [
+        "a520000000001481"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "a520000000001481",
+    "z": "a520000000000000",
+    "type": "debug",
+    "name": "TR05 · 변경 / 검사",
+    "x": 1440,
+    "y": 676,
+    "wires": []
+  },
+  {
+    "id": "a520000000001500",
+    "type": "modbus-read",
+    "name": "FC03 · 1120",
+    "z": "a520000000000000",
+    "x": 150,
+    "y": 812,
+    "wires": [
+      [
+        "a520000000001501"
+      ],
+      []
+    ],
+    "unitid": "1",
+    "server": "a520000000000001",
+    "dataType": "HoldingRegister",
+    "showStatusActivities": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": false,
+    "adr": "1120",
+    "quantity": "120",
+    "rate": "1",
+    "rateUnit": "s",
+    "delayOnStart": true,
+    "startDelayTime": "1",
+    "useIOFile": false,
+    "useIOForPayload": false
+  },
+  {
+    "func": "return (function decodePLC(msg,rows){\n  const data=msg.payload\n  if(!Array.isArray(data)||data.length!==rows.length*24)throw Error('FC03 응답 길이 확인')\n  return rows.map((row,i)=>{\n    const w=data.slice(i*24,i*24+24)\n    const flag=b=>!!(w[0]&(1<<b))\n    if(row.ports.some((p,j)=>p!==w[4+j]))throw Error(row.name+' 장비 포트 불일치 · 플로우 재생성 필요')\n    const vin=w.slice(11).map(n=>String.fromCharCode(n>>8,n&255)).join('').replace(/\\0+$/,'')\n    return {kind:'plc',payload:{vin:vin||null,online:flag(0),occupied:flag(1),running:flag(2),\n      enabled:flag(3),fault:flag(4),interlock:flag(5),signOffReady:flag(6),repair:flag(7),\n      checking:flag(8),qualityGate:flag(9),emergency:flag(10),deviceBusy:flag(11),\n      barcodeReady:flag(13),visionReady:flag(14),inputs:w[1],outputs:w[2],transfer:flag(12),transferIndex:w[10],defects:w[3],\n      pid:w[7]*65536+w[8],version:w[9]}}\n  })\n})(msg,[{\"code\":\"TR06\",\"name\":\"06 유리 접착\",\"group\":\"트림\",\"ports\":[0,0,12063]},{\"code\":\"TR07\",\"name\":\"07 내장 검사\",\"group\":\"트림\",\"ports\":[0,0,12073]},{\"code\":\"CH01\",\"name\":\"08 서브프레임\",\"group\":\"샤시\",\"ports\":[12081,12082,0]},{\"code\":\"CH02\",\"name\":\"09 브레이크 배관\",\"group\":\"샤시\",\"ports\":[0,0,12093]},{\"code\":\"CH03\",\"name\":\"10 구동계 식별\",\"group\":\"샤시\",\"ports\":[12101,0,0]}])",
+    "outputs": 5,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000001501",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "PLC 6~10",
+    "x": 390,
+    "y": 812,
+    "wires": [
+      [
+        "a520000000001580"
+      ],
+      [
+        "a520000000001680"
+      ],
+      [
+        "a520000000001780"
+      ],
+      [
+        "a520000000001880"
+      ],
+      [
+        "a520000000001980"
+      ]
+    ]
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12063",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "a520000000001511",
+    "z": "a520000000000000",
+    "type": "tcp in",
+    "name": "TR06 · 12063",
+    "x": 660,
+    "y": 812,
+    "wires": [
+      [
+        "a520000000001512"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"vision\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000001512",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "비전",
+    "x": 900,
+    "y": 812,
+    "wires": [
+      [
+        "a520000000001580"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"TR06\",\"name\":\"06 유리 접착\",\"group\":\"트림\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000001580",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "06 유리 접착",
+    "x": 1160,
+    "y": 812,
+    "wires": [
+      [
+        "a520000000000004"
+      ],
+      [
+        "a520000000001581"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "a520000000001581",
+    "z": "a520000000000000",
+    "type": "debug",
+    "name": "TR06 · 변경 / 검사",
+    "x": 1440,
+    "y": 812,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12073",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "a520000000001611",
+    "z": "a520000000000000",
+    "type": "tcp in",
+    "name": "TR07 · 12073",
+    "x": 660,
+    "y": 920,
+    "wires": [
+      [
+        "a520000000001612"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"vision\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000001612",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "비전",
+    "x": 900,
+    "y": 920,
+    "wires": [
+      [
+        "a520000000001680"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"TR07\",\"name\":\"07 내장 검사\",\"group\":\"트림\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000001680",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "07 내장 검사",
+    "x": 1160,
+    "y": 920,
+    "wires": [
+      [
+        "a520000000000004"
+      ],
+      [
+        "a520000000001681"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "a520000000001681",
+    "z": "a520000000000000",
+    "type": "debug",
+    "name": "TR07 · 변경 / 검사",
+    "x": 1440,
+    "y": 920,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12081",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "a520000000001711",
+    "z": "a520000000000000",
+    "type": "tcp in",
+    "name": "CH01 · 12081",
+    "x": 660,
+    "y": 1028,
+    "wires": [
+      [
+        "a520000000001712"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"barcode\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000001712",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "바코드",
+    "x": 900,
+    "y": 1028,
+    "wires": [
+      [
+        "a520000000001780"
+      ]
+    ]
+  },
+  {
+    "id": "a520000000001713",
+    "type": "op config",
+    "z": "a520000000000000",
+    "name": "CH01 · 12082",
+    "controllerIP": "127.0.0.1",
+    "controllerPort": "12082",
+    "keepAlive": 8000,
+    "timeout": 3000,
+    "retries": 2,
+    "rawData": true,
+    "generic": false,
+    "linkLayer": "false",
+    "disablemidparsing": ""
+  },
+  {
+    "id": "a520000000001714",
+    "type": "op node",
+    "z": "a520000000000000",
+    "config": "a520000000001713",
+    "name": "CH01 · 0061",
+    "midGroup": "61",
+    "revision": "1",
+    "autoSubscribe": true,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 2,
+    "x": 660,
+    "y": 1084,
+    "wires": [
+      [],
+      [
+        "a520000000001715"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeTool(msg){\n  const p=msg.payload\n  if(!p||p.torque==null||p.angle==null)throw Error('MID 0061 토크 또는 각도 누락')\n  return {kind:'tightening',payload:{...p,mid:61,vin:String(p.numberVIN??p.vin??'').trim(),\n    torque:Number(p.torque),angle:Number(p.angle),ok:['1','true','ok'].includes(String(p.tighteningStatus).trim().toLowerCase())}}\n})(msg)",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000001715",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "토크 · 각도",
+    "x": 900,
+    "y": 1084,
+    "wires": [
+      [
+        "a520000000001780"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"CH01\",\"name\":\"08 서브프레임\",\"group\":\"샤시\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000001780",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "08 서브프레임",
+    "x": 1160,
+    "y": 1056,
+    "wires": [
+      [
+        "a520000000000004"
+      ],
+      [
+        "a520000000001781"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "a520000000001781",
+    "z": "a520000000000000",
+    "type": "debug",
+    "name": "CH01 · 변경 / 검사",
+    "x": 1440,
+    "y": 1056,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12093",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "a520000000001811",
+    "z": "a520000000000000",
+    "type": "tcp in",
+    "name": "CH02 · 12093",
+    "x": 660,
+    "y": 1192,
+    "wires": [
+      [
+        "a520000000001812"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"vision\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000001812",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "비전",
+    "x": 900,
+    "y": 1192,
+    "wires": [
+      [
+        "a520000000001880"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"CH02\",\"name\":\"09 브레이크 배관\",\"group\":\"샤시\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000001880",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "09 브레이크 배관",
+    "x": 1160,
+    "y": 1192,
+    "wires": [
+      [
+        "a520000000000004"
+      ],
+      [
+        "a520000000001881"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "a520000000001881",
+    "z": "a520000000000000",
+    "type": "debug",
+    "name": "CH02 · 변경 / 검사",
+    "x": 1440,
+    "y": 1192,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12101",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "a520000000001911",
+    "z": "a520000000000000",
+    "type": "tcp in",
+    "name": "CH03 · 12101",
+    "x": 660,
+    "y": 1300,
+    "wires": [
+      [
+        "a520000000001912"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"barcode\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000001912",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "바코드",
+    "x": 900,
+    "y": 1300,
+    "wires": [
+      [
+        "a520000000001980"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"CH03\",\"name\":\"10 구동계 식별\",\"group\":\"샤시\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000001980",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "10 구동계 식별",
+    "x": 1160,
+    "y": 1300,
+    "wires": [
+      [
+        "a520000000000004"
+      ],
+      [
+        "a520000000001981"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "a520000000001981",
+    "z": "a520000000000000",
+    "type": "debug",
+    "name": "CH03 · 변경 / 검사",
+    "x": 1440,
+    "y": 1300,
+    "wires": []
+  },
+  {
+    "id": "a520000000002000",
+    "type": "modbus-read",
+    "name": "FC03 · 1240",
+    "z": "a520000000000000",
+    "x": 150,
+    "y": 1408,
+    "wires": [
+      [
+        "a520000000002001"
+      ],
+      []
+    ],
+    "unitid": "1",
+    "server": "a520000000000001",
+    "dataType": "HoldingRegister",
+    "showStatusActivities": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": false,
+    "adr": "1240",
+    "quantity": "120",
+    "rate": "1",
+    "rateUnit": "s",
+    "delayOnStart": true,
+    "startDelayTime": "1",
+    "useIOFile": false,
+    "useIOForPayload": false
+  },
+  {
+    "func": "return (function decodePLC(msg,rows){\n  const data=msg.payload\n  if(!Array.isArray(data)||data.length!==rows.length*24)throw Error('FC03 응답 길이 확인')\n  return rows.map((row,i)=>{\n    const w=data.slice(i*24,i*24+24)\n    const flag=b=>!!(w[0]&(1<<b))\n    if(row.ports.some((p,j)=>p!==w[4+j]))throw Error(row.name+' 장비 포트 불일치 · 플로우 재생성 필요')\n    const vin=w.slice(11).map(n=>String.fromCharCode(n>>8,n&255)).join('').replace(/\\0+$/,'')\n    return {kind:'plc',payload:{vin:vin||null,online:flag(0),occupied:flag(1),running:flag(2),\n      enabled:flag(3),fault:flag(4),interlock:flag(5),signOffReady:flag(6),repair:flag(7),\n      checking:flag(8),qualityGate:flag(9),emergency:flag(10),deviceBusy:flag(11),\n      barcodeReady:flag(13),visionReady:flag(14),inputs:w[1],outputs:w[2],transfer:flag(12),transferIndex:w[10],defects:w[3],\n      pid:w[7]*65536+w[8],version:w[9]}}\n  })\n})(msg,[{\"code\":\"CH04\",\"name\":\"11 차체 결합\",\"group\":\"샤시\",\"ports\":[12111,12112,12113]},{\"code\":\"CH05\",\"name\":\"12 하체 체결\",\"group\":\"샤시\",\"ports\":[0,12122,0]},{\"code\":\"CH06\",\"name\":\"13 휠 장착\",\"group\":\"샤시\",\"ports\":[12131,12132,0]},{\"code\":\"FN01\",\"name\":\"14 시트 장착\",\"group\":\"파이널\",\"ports\":[12141,12142,0]},{\"code\":\"FN02\",\"name\":\"15 도어 재장착\",\"group\":\"파이널\",\"ports\":[12151,12152,0]}])",
+    "outputs": 5,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002001",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "PLC 11~15",
+    "x": 390,
+    "y": 1408,
+    "wires": [
+      [
+        "a520000000002080"
+      ],
+      [
+        "a520000000002180"
+      ],
+      [
+        "a520000000002280"
+      ],
+      [
+        "a520000000002380"
+      ],
+      [
+        "a520000000002480"
+      ]
+    ]
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12111",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "a520000000002011",
+    "z": "a520000000000000",
+    "type": "tcp in",
+    "name": "CH04 · 12111",
+    "x": 660,
+    "y": 1408,
+    "wires": [
+      [
+        "a520000000002012"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"barcode\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002012",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "바코드",
+    "x": 900,
+    "y": 1408,
+    "wires": [
+      [
+        "a520000000002080"
+      ]
+    ]
+  },
+  {
+    "id": "a520000000002013",
+    "type": "op config",
+    "z": "a520000000000000",
+    "name": "CH04 · 12112",
+    "controllerIP": "127.0.0.1",
+    "controllerPort": "12112",
+    "keepAlive": 8000,
+    "timeout": 3000,
+    "retries": 2,
+    "rawData": true,
+    "generic": false,
+    "linkLayer": "false",
+    "disablemidparsing": ""
+  },
+  {
+    "id": "a520000000002014",
+    "type": "op node",
+    "z": "a520000000000000",
+    "config": "a520000000002013",
+    "name": "CH04 · 0061",
+    "midGroup": "61",
+    "revision": "1",
+    "autoSubscribe": true,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 2,
+    "x": 660,
+    "y": 1464,
+    "wires": [
+      [],
+      [
+        "a520000000002015"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeTool(msg){\n  const p=msg.payload\n  if(!p||p.torque==null||p.angle==null)throw Error('MID 0061 토크 또는 각도 누락')\n  return {kind:'tightening',payload:{...p,mid:61,vin:String(p.numberVIN??p.vin??'').trim(),\n    torque:Number(p.torque),angle:Number(p.angle),ok:['1','true','ok'].includes(String(p.tighteningStatus).trim().toLowerCase())}}\n})(msg)",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002015",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "토크 · 각도",
+    "x": 900,
+    "y": 1464,
+    "wires": [
+      [
+        "a520000000002080"
+      ]
+    ]
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12113",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "a520000000002017",
+    "z": "a520000000000000",
+    "type": "tcp in",
+    "name": "CH04 · 12113",
+    "x": 660,
+    "y": 1520,
+    "wires": [
+      [
+        "a520000000002018"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"vision\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002018",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "비전",
+    "x": 900,
+    "y": 1520,
+    "wires": [
+      [
+        "a520000000002080"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"CH04\",\"name\":\"11 차체 결합\",\"group\":\"샤시\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002080",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "11 차체 결합",
+    "x": 1160,
+    "y": 1464,
+    "wires": [
+      [
+        "a520000000000004"
+      ],
+      [
+        "a520000000002081"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "a520000000002081",
+    "z": "a520000000000000",
+    "type": "debug",
+    "name": "CH04 · 변경 / 검사",
+    "x": 1440,
+    "y": 1464,
+    "wires": []
+  },
+  {
+    "id": "a520000000002110",
+    "type": "op config",
+    "z": "a520000000000000",
+    "name": "CH05 · 12122",
+    "controllerIP": "127.0.0.1",
+    "controllerPort": "12122",
+    "keepAlive": 8000,
+    "timeout": 3000,
+    "retries": 2,
+    "rawData": true,
+    "generic": false,
+    "linkLayer": "false",
+    "disablemidparsing": ""
+  },
+  {
+    "id": "a520000000002111",
+    "type": "op node",
+    "z": "a520000000000000",
+    "config": "a520000000002110",
+    "name": "CH05 · 0061",
+    "midGroup": "61",
+    "revision": "1",
+    "autoSubscribe": true,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 2,
+    "x": 660,
+    "y": 1628,
+    "wires": [
+      [],
+      [
+        "a520000000002112"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeTool(msg){\n  const p=msg.payload\n  if(!p||p.torque==null||p.angle==null)throw Error('MID 0061 토크 또는 각도 누락')\n  return {kind:'tightening',payload:{...p,mid:61,vin:String(p.numberVIN??p.vin??'').trim(),\n    torque:Number(p.torque),angle:Number(p.angle),ok:['1','true','ok'].includes(String(p.tighteningStatus).trim().toLowerCase())}}\n})(msg)",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002112",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "토크 · 각도",
+    "x": 900,
+    "y": 1628,
+    "wires": [
+      [
+        "a520000000002180"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"CH05\",\"name\":\"12 하체 체결\",\"group\":\"샤시\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002180",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "12 하체 체결",
+    "x": 1160,
+    "y": 1628,
+    "wires": [
+      [
+        "a520000000000004"
+      ],
+      [
+        "a520000000002181"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "a520000000002181",
+    "z": "a520000000000000",
+    "type": "debug",
+    "name": "CH05 · 변경 / 검사",
+    "x": 1440,
+    "y": 1628,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12131",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "a520000000002211",
+    "z": "a520000000000000",
+    "type": "tcp in",
+    "name": "CH06 · 12131",
+    "x": 660,
+    "y": 1736,
+    "wires": [
+      [
+        "a520000000002212"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"barcode\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002212",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "바코드",
+    "x": 900,
+    "y": 1736,
+    "wires": [
+      [
+        "a520000000002280"
+      ]
+    ]
+  },
+  {
+    "id": "a520000000002213",
+    "type": "op config",
+    "z": "a520000000000000",
+    "name": "CH06 · 12132",
+    "controllerIP": "127.0.0.1",
+    "controllerPort": "12132",
+    "keepAlive": 8000,
+    "timeout": 3000,
+    "retries": 2,
+    "rawData": true,
+    "generic": false,
+    "linkLayer": "false",
+    "disablemidparsing": ""
+  },
+  {
+    "id": "a520000000002214",
+    "type": "op node",
+    "z": "a520000000000000",
+    "config": "a520000000002213",
+    "name": "CH06 · 0061",
+    "midGroup": "61",
+    "revision": "1",
+    "autoSubscribe": true,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 2,
+    "x": 660,
+    "y": 1792,
+    "wires": [
+      [],
+      [
+        "a520000000002215"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeTool(msg){\n  const p=msg.payload\n  if(!p||p.torque==null||p.angle==null)throw Error('MID 0061 토크 또는 각도 누락')\n  return {kind:'tightening',payload:{...p,mid:61,vin:String(p.numberVIN??p.vin??'').trim(),\n    torque:Number(p.torque),angle:Number(p.angle),ok:['1','true','ok'].includes(String(p.tighteningStatus).trim().toLowerCase())}}\n})(msg)",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002215",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "토크 · 각도",
+    "x": 900,
+    "y": 1792,
+    "wires": [
+      [
+        "a520000000002280"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"CH06\",\"name\":\"13 휠 장착\",\"group\":\"샤시\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002280",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "13 휠 장착",
+    "x": 1160,
+    "y": 1764,
+    "wires": [
+      [
+        "a520000000000004"
+      ],
+      [
+        "a520000000002281"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "a520000000002281",
+    "z": "a520000000000000",
+    "type": "debug",
+    "name": "CH06 · 변경 / 검사",
+    "x": 1440,
+    "y": 1764,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12141",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "a520000000002311",
+    "z": "a520000000000000",
+    "type": "tcp in",
+    "name": "FN01 · 12141",
+    "x": 660,
+    "y": 1900,
+    "wires": [
+      [
+        "a520000000002312"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"barcode\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002312",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "바코드",
+    "x": 900,
+    "y": 1900,
+    "wires": [
+      [
+        "a520000000002380"
+      ]
+    ]
+  },
+  {
+    "id": "a520000000002313",
+    "type": "op config",
+    "z": "a520000000000000",
+    "name": "FN01 · 12142",
+    "controllerIP": "127.0.0.1",
+    "controllerPort": "12142",
+    "keepAlive": 8000,
+    "timeout": 3000,
+    "retries": 2,
+    "rawData": true,
+    "generic": false,
+    "linkLayer": "false",
+    "disablemidparsing": ""
+  },
+  {
+    "id": "a520000000002314",
+    "type": "op node",
+    "z": "a520000000000000",
+    "config": "a520000000002313",
+    "name": "FN01 · 0061",
+    "midGroup": "61",
+    "revision": "1",
+    "autoSubscribe": true,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 2,
+    "x": 660,
+    "y": 1956,
+    "wires": [
+      [],
+      [
+        "a520000000002315"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeTool(msg){\n  const p=msg.payload\n  if(!p||p.torque==null||p.angle==null)throw Error('MID 0061 토크 또는 각도 누락')\n  return {kind:'tightening',payload:{...p,mid:61,vin:String(p.numberVIN??p.vin??'').trim(),\n    torque:Number(p.torque),angle:Number(p.angle),ok:['1','true','ok'].includes(String(p.tighteningStatus).trim().toLowerCase())}}\n})(msg)",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002315",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "토크 · 각도",
+    "x": 900,
+    "y": 1956,
+    "wires": [
+      [
+        "a520000000002380"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"FN01\",\"name\":\"14 시트 장착\",\"group\":\"파이널\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002380",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "14 시트 장착",
+    "x": 1160,
+    "y": 1928,
+    "wires": [
+      [
+        "a520000000000004"
+      ],
+      [
+        "a520000000002381"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "a520000000002381",
+    "z": "a520000000000000",
+    "type": "debug",
+    "name": "FN01 · 변경 / 검사",
+    "x": 1440,
+    "y": 1928,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12151",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "a520000000002411",
+    "z": "a520000000000000",
+    "type": "tcp in",
+    "name": "FN02 · 12151",
+    "x": 660,
+    "y": 2064,
+    "wires": [
+      [
+        "a520000000002412"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"barcode\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002412",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "바코드",
+    "x": 900,
+    "y": 2064,
+    "wires": [
+      [
+        "a520000000002480"
+      ]
+    ]
+  },
+  {
+    "id": "a520000000002413",
+    "type": "op config",
+    "z": "a520000000000000",
+    "name": "FN02 · 12152",
+    "controllerIP": "127.0.0.1",
+    "controllerPort": "12152",
+    "keepAlive": 8000,
+    "timeout": 3000,
+    "retries": 2,
+    "rawData": true,
+    "generic": false,
+    "linkLayer": "false",
+    "disablemidparsing": ""
+  },
+  {
+    "id": "a520000000002414",
+    "type": "op node",
+    "z": "a520000000000000",
+    "config": "a520000000002413",
+    "name": "FN02 · 0061",
+    "midGroup": "61",
+    "revision": "1",
+    "autoSubscribe": true,
+    "forwardErrors": true,
+    "customMid": "",
+    "customRevision": "",
+    "outputs": 2,
+    "x": 660,
+    "y": 2120,
+    "wires": [
+      [],
+      [
+        "a520000000002415"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeTool(msg){\n  const p=msg.payload\n  if(!p||p.torque==null||p.angle==null)throw Error('MID 0061 토크 또는 각도 누락')\n  return {kind:'tightening',payload:{...p,mid:61,vin:String(p.numberVIN??p.vin??'').trim(),\n    torque:Number(p.torque),angle:Number(p.angle),ok:['1','true','ok'].includes(String(p.tighteningStatus).trim().toLowerCase())}}\n})(msg)",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002415",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "토크 · 각도",
+    "x": 900,
+    "y": 2120,
+    "wires": [
+      [
+        "a520000000002480"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"FN02\",\"name\":\"15 도어 재장착\",\"group\":\"파이널\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002480",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "15 도어 재장착",
+    "x": 1160,
+    "y": 2092,
+    "wires": [
+      [
+        "a520000000000004"
+      ],
+      [
+        "a520000000002481"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "a520000000002481",
+    "z": "a520000000000000",
+    "type": "debug",
+    "name": "FN02 · 변경 / 검사",
+    "x": 1440,
+    "y": 2092,
+    "wires": []
+  },
+  {
+    "id": "a520000000002500",
+    "type": "modbus-read",
+    "name": "FC03 · 1360",
+    "z": "a520000000000000",
+    "x": 150,
+    "y": 2228,
+    "wires": [
+      [
+        "a520000000002501"
+      ],
+      []
+    ],
+    "unitid": "1",
+    "server": "a520000000000001",
+    "dataType": "HoldingRegister",
+    "showStatusActivities": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": false,
+    "adr": "1360",
+    "quantity": "120",
+    "rate": "1",
+    "rateUnit": "s",
+    "delayOnStart": true,
+    "startDelayTime": "1",
+    "useIOFile": false,
+    "useIOForPayload": false
+  },
+  {
+    "func": "return (function decodePLC(msg,rows){\n  const data=msg.payload\n  if(!Array.isArray(data)||data.length!==rows.length*24)throw Error('FC03 응답 길이 확인')\n  return rows.map((row,i)=>{\n    const w=data.slice(i*24,i*24+24)\n    const flag=b=>!!(w[0]&(1<<b))\n    if(row.ports.some((p,j)=>p!==w[4+j]))throw Error(row.name+' 장비 포트 불일치 · 플로우 재생성 필요')\n    const vin=w.slice(11).map(n=>String.fromCharCode(n>>8,n&255)).join('').replace(/\\0+$/,'')\n    return {kind:'plc',payload:{vin:vin||null,online:flag(0),occupied:flag(1),running:flag(2),\n      enabled:flag(3),fault:flag(4),interlock:flag(5),signOffReady:flag(6),repair:flag(7),\n      checking:flag(8),qualityGate:flag(9),emergency:flag(10),deviceBusy:flag(11),\n      barcodeReady:flag(13),visionReady:flag(14),inputs:w[1],outputs:w[2],transfer:flag(12),transferIndex:w[10],defects:w[3],\n      pid:w[7]*65536+w[8],version:w[9]}}\n  })\n})(msg,[{\"code\":\"FN03\",\"name\":\"16 유체 주입\",\"group\":\"파이널\",\"ports\":[12161,0,0]},{\"code\":\"FN04\",\"name\":\"17 전장 확인\",\"group\":\"파이널\",\"ports\":[0,0,12173]},{\"code\":\"FN05\",\"name\":\"18 외관 검사\",\"group\":\"파이널\",\"ports\":[0,0,12183]},{\"code\":\"FN06\",\"name\":\"19 종합품질검사\",\"group\":\"파이널\",\"ports\":[12191,0,12193]},{\"code\":\"FN07\",\"name\":\"20 SIGN OFF\",\"group\":\"파이널\",\"ports\":[0,0,0]}])",
+    "outputs": 5,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002501",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "PLC 16~20",
+    "x": 390,
+    "y": 2228,
+    "wires": [
+      [
+        "a520000000002580"
+      ],
+      [
+        "a520000000002680"
+      ],
+      [
+        "a520000000002780"
+      ],
+      [
+        "a520000000002880"
+      ],
+      [
+        "a520000000002980"
+      ]
+    ]
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12161",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "a520000000002511",
+    "z": "a520000000000000",
+    "type": "tcp in",
+    "name": "FN03 · 12161",
+    "x": 660,
+    "y": 2228,
+    "wires": [
+      [
+        "a520000000002512"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"barcode\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002512",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "바코드",
+    "x": 900,
+    "y": 2228,
+    "wires": [
+      [
+        "a520000000002580"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"FN03\",\"name\":\"16 유체 주입\",\"group\":\"파이널\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002580",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "16 유체 주입",
+    "x": 1160,
+    "y": 2228,
+    "wires": [
+      [
+        "a520000000000004"
+      ],
+      [
+        "a520000000002581"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "a520000000002581",
+    "z": "a520000000000000",
+    "type": "debug",
+    "name": "FN03 · 변경 / 검사",
+    "x": 1440,
+    "y": 2228,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12173",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "a520000000002611",
+    "z": "a520000000000000",
+    "type": "tcp in",
+    "name": "FN04 · 12173",
+    "x": 660,
+    "y": 2336,
+    "wires": [
+      [
+        "a520000000002612"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"vision\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002612",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "비전",
+    "x": 900,
+    "y": 2336,
+    "wires": [
+      [
+        "a520000000002680"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"FN04\",\"name\":\"17 전장 확인\",\"group\":\"파이널\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002680",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "17 전장 확인",
+    "x": 1160,
+    "y": 2336,
+    "wires": [
+      [
+        "a520000000000004"
+      ],
+      [
+        "a520000000002681"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "a520000000002681",
+    "z": "a520000000000000",
+    "type": "debug",
+    "name": "FN04 · 변경 / 검사",
+    "x": 1440,
+    "y": 2336,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12183",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "a520000000002711",
+    "z": "a520000000000000",
+    "type": "tcp in",
+    "name": "FN05 · 12183",
+    "x": 660,
+    "y": 2444,
+    "wires": [
+      [
+        "a520000000002712"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"vision\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002712",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "비전",
+    "x": 900,
+    "y": 2444,
+    "wires": [
+      [
+        "a520000000002780"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"FN05\",\"name\":\"18 외관 검사\",\"group\":\"파이널\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002780",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "18 외관 검사",
+    "x": 1160,
+    "y": 2444,
+    "wires": [
+      [
+        "a520000000000004"
+      ],
+      [
+        "a520000000002781"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "a520000000002781",
+    "z": "a520000000000000",
+    "type": "debug",
+    "name": "FN05 · 변경 / 검사",
+    "x": 1440,
+    "y": 2444,
+    "wires": []
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12191",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "a520000000002811",
+    "z": "a520000000000000",
+    "type": "tcp in",
+    "name": "FN06 · 12191",
+    "x": 660,
+    "y": 2552,
+    "wires": [
+      [
+        "a520000000002812"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"barcode\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002812",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "바코드",
+    "x": 900,
+    "y": 2552,
+    "wires": [
+      [
+        "a520000000002880"
+      ]
+    ]
+  },
+  {
+    "server": "client",
+    "host": "127.0.0.1",
+    "port": "12193",
+    "datamode": "stream",
+    "datatype": "buffer",
+    "newline": "",
+    "topic": "",
+    "base64": false,
+    "trim": false,
+    "tls": "",
+    "id": "a520000000002814",
+    "z": "a520000000000000",
+    "type": "tcp in",
+    "name": "FN06 · 12193",
+    "x": 660,
+    "y": 2608,
+    "wires": [
+      [
+        "a520000000002815"
+      ]
+    ]
+  },
+  {
+    "func": "return (function decodeText(msg,context,kind){\n  const session=msg._session?.id||''\n  const prev=context.get('stream')\n  const data=(prev?.session===session?prev.rest:'')+Buffer.from(msg.payload).toString('latin1')\n  const rows=data.split('\\r'),rest=rows.pop()\n  context.set('stream',{session,rest:rest.length<=4096?rest:''})\n  if(rest.length>4096)throw Error('TCP 수신 버퍼 초과')\n  return [rows.filter(Boolean).map(bytes=>{\n    const raw=Buffer.from(bytes,'latin1').toString('utf8')\n    if(kind==='barcode'){\n      const ok=raw!=='NOREAD'&&raw!=='WRONG-VIN'\n      return {kind,payload:{vin:ok?raw:null,ok,raw}}\n    }\n    const [status,vin,score,mode]=raw.split(',')\n    if(!vin||!['OK','NG','ERR'].includes(status)||!Number.isFinite(Number(score)))throw Error('비전 응답 형식 확인')\n    return {kind,payload:{vin,ok:status==='OK',status,score:Number(score),mode,raw}}\n  })]\n})(msg,context,\"vision\")",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002815",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "비전",
+    "x": 900,
+    "y": 2608,
+    "wires": [
+      [
+        "a520000000002880"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"FN06\",\"name\":\"19 종합품질검사\",\"group\":\"파이널\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002880",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "19 종합품질검사",
+    "x": 1160,
+    "y": 2580,
+    "wires": [
+      [
+        "a520000000000004"
+      ],
+      [
+        "a520000000002881"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "a520000000002881",
+    "z": "a520000000000000",
+    "type": "debug",
+    "name": "FN06 · 변경 / 검사",
+    "x": 1440,
+    "y": 2580,
+    "wires": []
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"FN07\",\"name\":\"20 SIGN OFF\",\"group\":\"파이널\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000002980",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "20 SIGN OFF",
+    "x": 1160,
+    "y": 2716,
+    "wires": [
+      [
+        "a520000000000004"
+      ],
+      [
+        "a520000000002981"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "a520000000002981",
+    "z": "a520000000000000",
+    "type": "debug",
+    "name": "FN07 · 변경 / 검사",
+    "x": 1440,
+    "y": 2716,
+    "wires": []
+  },
+  {
+    "id": "a520000000003000",
+    "type": "modbus-read",
+    "name": "FC03 · 1480",
+    "z": "a520000000000000",
+    "x": 150,
+    "y": 2824,
+    "wires": [
+      [
+        "a520000000003001"
+      ],
+      []
+    ],
+    "unitid": "1",
+    "server": "a520000000000001",
+    "dataType": "HoldingRegister",
+    "showStatusActivities": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": false,
+    "adr": "1480",
+    "quantity": "24",
+    "rate": "1",
+    "rateUnit": "s",
+    "delayOnStart": true,
+    "startDelayTime": "1",
+    "useIOFile": false,
+    "useIOForPayload": false
+  },
+  {
+    "func": "return (function decodePLC(msg,rows){\n  const data=msg.payload\n  if(!Array.isArray(data)||data.length!==rows.length*24)throw Error('FC03 응답 길이 확인')\n  return rows.map((row,i)=>{\n    const w=data.slice(i*24,i*24+24)\n    const flag=b=>!!(w[0]&(1<<b))\n    if(row.ports.some((p,j)=>p!==w[4+j]))throw Error(row.name+' 장비 포트 불일치 · 플로우 재생성 필요')\n    const vin=w.slice(11).map(n=>String.fromCharCode(n>>8,n&255)).join('').replace(/\\0+$/,'')\n    return {kind:'plc',payload:{vin:vin||null,online:flag(0),occupied:flag(1),running:flag(2),\n      enabled:flag(3),fault:flag(4),interlock:flag(5),signOffReady:flag(6),repair:flag(7),\n      checking:flag(8),qualityGate:flag(9),emergency:flag(10),deviceBusy:flag(11),\n      barcodeReady:flag(13),visionReady:flag(14),inputs:w[1],outputs:w[2],transfer:flag(12),transferIndex:w[10],defects:w[3],\n      pid:w[7]*65536+w[8],version:w[9]}}\n  })\n})(msg,[{\"code\":\"Repair\",\"name\":\"REPAIR 수리\",\"group\":\"파이널\",\"ports\":[0,0,0]}])",
+    "outputs": 1,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000003001",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "PLC 21~21",
+    "x": 390,
+    "y": 2824,
+    "wires": [
+      [
+        "a520000000003080"
+      ]
+    ]
+  },
+  {
+    "func": "return (function collect(msg,flow,node,station){\n  const key='assembly_'+station.code\n  const state=flow.get(key)||{}\n  const {kind,payload}=msg\n  const changed=kind!=='plc'||JSON.stringify(state.plc?.data)!==JSON.stringify(payload)\n  const at=new Date().toISOString()\n  state[kind]={at,data:payload}\n  flow.set(key,state)\n  const topic='vsf/assembly/'+station.code+'/'+kind\n  const out={topic,payload:{...payload,...station,kind,receivedAt:at}}\n  if(kind==='plc')node.status({fill:!payload.online||payload.interlock?'red':payload.occupied?'green':'grey',\n    shape:'dot',text:payload.vin||(!payload.online?'오프라인':payload.running?'대기':'정지')})\n  return [out,changed?out:null]\n})(msg,flow,node,{\"code\":\"Repair\",\"name\":\"REPAIR 수리\",\"group\":\"파이널\"})",
+    "outputs": 2,
+    "libs": [],
+    "initialize": "",
+    "finalize": "",
+    "id": "a520000000003080",
+    "z": "a520000000000000",
+    "type": "function",
+    "name": "REPAIR 수리",
+    "x": 1160,
+    "y": 2824,
+    "wires": [
+      [
+        "a520000000000004"
+      ],
+      [
+        "a520000000003081"
+      ]
+    ]
+  },
+  {
+    "active": true,
+    "tosidebar": true,
+    "complete": "true",
+    "targetType": "full",
+    "id": "a520000000003081",
+    "z": "a520000000000000",
+    "type": "debug",
+    "name": "Repair · 변경 / 검사",
+    "x": 1440,
+    "y": 2824,
+    "wires": []
+  }
+]

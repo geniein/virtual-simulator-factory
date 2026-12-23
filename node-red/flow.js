@@ -43,15 +43,5 @@ debug(5,'MID 0061 · 체결',80)
 debug(6,'HR · 바코드',140)
 debug(7,'VS · 비전',200)
 debug(8,'연결 오류 / 누락',260)
-;['OK','NOK','HR','VS'].forEach((action,i)=>inject(10+i,
-  ['TR-01 다음 OK','TR-01 다음 NOK','바코드 스캔','비전 검사'][i],340+i*60,action,14))
-fn(14,'모의 장비만',350,430,[15],base+`
-if(!["OK","NOK","HR","VS"].includes(msg.payload))return null;
-msg.url=base+"/mock/"+msg.payload;
-msg.headers={"X-VSF":"1"};
-msg.payload="";
-return msg;`)
-http(15,'테스트 요청',430,'POST',16)
-debug(16,'요청 응답',430)
 add(17,'catch','통신 예외',550,260,[8],{scope:null,uncaught:false})
 writeFileSync(new URL('vsf.json',import.meta.url),JSON.stringify(nodes,null,2)+'\n')

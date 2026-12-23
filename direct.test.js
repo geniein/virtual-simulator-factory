@@ -3,8 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {EventEmitter} from 'node:events'
 import {toolPeer,textPeer} from './direct.js'
-import {mockResult} from './protocol.js'
-import {sample} from './devices.js'
+import {frame,mockResult} from './protocol.js'
 
 const nodes=JSON.parse(readFileSync('node-red/tcp-basic.json'))
 const session={id:'test',type:'tcp'}
@@ -48,12 +47,14 @@ test('exported Open Protocol client negotiates, acknowledges and keeps one sessi
   push(raw)
   assert.ok(!socket.closed)
   push(raw)
-  assert.ok(socket.closed)
+  assert.ok(!socket.closed)
+  send(ack[0],'0062')
+  assert.ok(socket.writes.at(-1).includes(raw))
 })
 test('barcode and camera requests use CR and preserve split or combined responses',()=>{
   for(const [i,id] of ['HR','VS'].entries()){
     const socket=new Socket(),c=client(i+1)
-    const push=textPeer(socket,id,kind=>push(sample(kind,4)))
+    const push=textPeer(socket,id,kind=>push(kind==='HR'?'VSF000004':'NG,VSF000004,62.0'))
     socket.emit('data',c.inject()[0].payload)
     const raw=socket.writes[0]
     c.read(raw.slice(0,2))
@@ -74,4 +75,44 @@ test('package flow uses automatic lastTightening subscription and two TCP device
   assert.equal(op.revision,'1')
   assert.deepEqual(flow.filter(n=>n.type==='tcp in').map(n=>n.port),['9101','9102'])
   for(const n of flow)for(const id of n.wires?.flat()||[])assert.ok(flow.some(item=>item.id===id))
+})
+
+test('Open Protocol errors, NoAck, unsubscribe and subscription reset',()=>{
+  const socket=new Socket(),push=toolPeer(socket)
+  const send=(mid,bytes=frame(mid))=>socket.emit('data',Buffer.from(bytes))
+  const reply=(mid,data)=>assert.equal(socket.writes.shift(),frame(mid,data))
+  send('0060')
+  reply('0004','006001')
+  send('0001')
+  assert.equal(socket.writes.shift().slice(4,8),'0002')
+  send('0060',frame('0060').replace('0060001','0060002'))
+  reply('0004','006097')
+  send('8888')
+  reply('0004','888899')
+  send('0060',frame('0060').replace('0060001 ','00600011'))
+  reply('0005','0060')
+  send('0060')
+  reply('0004','006009')
+  push('a');push('b')
+  assert.deepEqual(socket.writes.splice(0),['a\0','b\0'])
+  send('0063')
+  reply('0005','0063')
+  send('0063')
+  reply('0004','006310')
+  push('ignored')
+  send('0060')
+  reply('0005','0060')
+  push('first');push('queued')
+  assert.deepEqual(socket.writes.splice(0),['first\0'])
+  send('0063')
+  reply('0005','0063')
+  send('0062')
+  reply('0004','006201')
+})
+
+test('text relay rejects invalid commands and handles CRLF without losing the next request',()=>{
+  const socket=new Socket()
+  const send=textPeer(socket,'VS',()=>send('OK,TEST,99'))
+  socket.emit('data',Buffer.from('BAD\r\nTRG x\r\nTRG\r'))
+  assert.deepEqual(socket.writes,['ER,BAD,01\r','ER,TRG,02\r','OK,TEST,99\r'])
 })
